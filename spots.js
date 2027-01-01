@@ -2,8 +2,8 @@
 /* Moje miejsca: {id, lat, lng, type, name, note, t, photos: [{id, thumb}]}. Duże zdjęcia są w magazynie 'images'.
    Wszystko zapisuje się od razu podczas pisania, bo iPhone potrafi zamknąć aplikację w trakcie robienia zdjęcia. */
 const Spots = {
-  TYPES: { been: ['Byłam tu', 'M5 12.5l4.5 4.5L19 7.5'], star: ['Ważne dla mnie', 'M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z'], no: ['Nie chcę tu iść', 'M5 5l14 14M19 5L5 19'] },
-  list: [], markers: L.layerGroup(), now: null, moving: null, timer: null, url: null, pic: null, file: null,
+  TYPES: { been: ['Byłam tu', 'M5 12.5l4.5 4.5L19 7.5'], star: ['Ważne dla mnie', 'M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z'], no: ['Nie chcę tu iść', 'M5 5l14 14M19 5L5 19'], want: ['Chcę zobaczyć', 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z'] },
+  list: [], markers: L.layerGroup(), now: null, moving: null, draft: null, timer: null, url: null, pic: null, file: null,
 
   valid(p) {
     return !!p && typeof p.id === 'string' && p.id.length < 60 && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lng) && Math.abs(p.lng) <= 180 &&
@@ -21,25 +21,26 @@ const Spots = {
     this.markers.clearLayers();
     for (const p of this.list) {
       const el = document.createElement('div'); el.dataset.type = p.type; el.append(this.icon(p.type));
-      L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'spot', html: el, iconSize: [40, 40], iconAnchor: [20, p.type === 'no' ? 20 : 47] }), title: (p.type === 'no' ? 'Nie chcę tu iść: ' : '') + this.title(p), zIndexOffset: -500 }).on('click', () => this.open(p)).addTo(this.markers);
+      L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'spot', html: el, iconSize: [40, 40], iconAnchor: [20, p.type === 'no' ? 20 : 47] }), title: (p.type === 'no' || p.type === 'want' ? this.TYPES[p.type][0] + ': ' : '') + this.title(p), zIndexOffset: -500 }).on('click', () => this.open(p)).addTo(this.markers);
     }
   },
 
   /* ---------- wskazywanie punktu na mapie ---------- */
   aim() { return L.point(map.getSize().x / 2, (map.getSize().y - $('panel').offsetHeight) / 2); },
-  place(spot = null, at = null) {
-    this.moving = spot; follow = false;
+  place(spot = null, at = null, draft = null) { // draft: {type, file} dla nowego miejsca
+    this.moving = spot; this.draft = draft; follow = false; $('placeShot').hidden = !!spot;
     document.body.classList.add('placing'); $('placeOk').textContent = spot ? 'Przenieś tutaj' : 'Dodaj tutaj';
     const q = this.aim(); $('aim').style.left = q.x + 'px'; $('aim').style.top = q.y + 'px';
     if (at) center(at.lat, at.lng, Math.max(map.getZoom(), 16)); else if (map.getZoom() < 14 && here) { const h = here.getLatLng(); center(h.lat, h.lng); }
   },
-  endPlace() { document.body.classList.remove('placing'); this.moving = null; },
+  endPlace() { document.body.classList.remove('placing'); this.moving = this.draft = null; },
   async confirm() {
-    const q = map.containerPointToLatLng(this.aim()).wrap(), old = this.moving; this.endPlace();
-    const p = old || { id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), type: 'been', name: '', note: '', t: Date.now(), photos: [] };
+    const q = map.containerPointToLatLng(this.aim()).wrap(), old = this.moving, draft = this.draft; this.endPlace();
+    const p = old || { id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), type: draft?.type || 'been', name: '', note: '', t: Date.now(), photos: [] };
     p.lat = +q.lat.toFixed(6); p.lng = +q.lng.toFixed(6);
     if (!old) this.list.push(p);
     await this.save(p); this.draw(); this.open(p);
+    if (draft?.file) this.addPics([draft.file], false);
     navigator.storage?.persist?.().catch(() => {});
   },
   async here() {
@@ -62,11 +63,11 @@ const Spots = {
     const box = $('spotPics'); box.textContent = '';
     for (const x of this.now.photos) { const b = document.createElement('button'), i = new Image(); i.src = x.thumb; i.alt = ''; b.setAttribute('aria-label', 'Powiększ zdjęcie'); b.append(i); b.onclick = () => this.zoom(x); box.append(b); }
   },
-  async addPics(files, shot) {
-    const p = this.now; let bad = 0, full = false;
+  async addPics(files, shot, p = this.now) {
+    let bad = 0, full = false;
     for (const [i, f] of files.entries()) {
       $('spotMsg').textContent = `Dodaję zdjęcie ${i + 1} z ${files.length}…`;
-      let s, raw; try { raw = shot || Photos.fresh(files, null) ? await f.arrayBuffer() : null; s = await Photos.shrink(f); } catch { bad++; continue; }
+      let s, raw; try { raw = shot || this.now === p && Photos.fresh(files, null) ? await f.arrayBuffer() : null; s = await Photos.shrink(f); } catch { bad++; continue; }
       const x = { id: 'i' + Date.now() + Math.random().toString(36).slice(2, 8), thumb: s.thumb };
       try { await run('readwrite', st => st.put(raw ? { id: x.id, buf: raw, type: f.type || 'image/jpeg' } : { id: x.id, buf: s.buf }), 'images'); } catch { full = true; break; }
       if (!this.list.includes(p)) { run('readwrite', st => st.delete(x.id), 'images').catch(() => {}); return; }
@@ -78,8 +79,12 @@ const Spots = {
   async remove() {
     const b = $('spotDel'), p = this.now;
     if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Na pewno usunąć?'; return; }
-    try { await run('readwrite', s => s.delete(p.id), 'spots'); for (const x of p.photos) await run('readwrite', s => s.delete(x.id), 'images'); } catch { $('spotMsg').textContent = 'Nie udało się usunąć miejsca.'; return; }
-    this.now = null; this.list = this.list.filter(x => x !== p); this.draw(); $('spot').close();
+    try { await this.drop(p); } catch { $('spotMsg').textContent = 'Nie udało się usunąć miejsca.'; return; }
+    this.now = null; $('spot').close();
+  },
+  async drop(p) {
+    await run('readwrite', s => s.delete(p.id), 'spots'); this.list = this.list.filter(x => x !== p); this.draw();
+    for (const x of p.photos) await run('readwrite', s => s.delete(x.id), 'images');
   },
 
   /* ---------- powiększone zdjęcie ---------- */
@@ -113,7 +118,7 @@ const Spots = {
   },
   tab(spots) {
     $('tabWalks').setAttribute('aria-selected', !spots); $('tabSpots').setAttribute('aria-selected', spots);
-    $('walks').hidden = $('sums').hidden = spots; $('spotsList').hidden = !spots; if (spots) this.rows();
+    $('walks').hidden = $('sums').hidden = spots; $('spotsList').hidden = $('listShot').hidden = !spots; if (spots) this.rows();
   }
 };
 for (const [id, [name]] of Object.entries(Spots.TYPES)) {

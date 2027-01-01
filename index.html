@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -33,7 +33,7 @@
   <div id="placing">
     <p>Przesuń mapę albo dotknij wybranego punktu.</p>
     <button id="placeOk">Dodaj tutaj</button>
-    <div><button id="placeHere">Tu, gdzie stoję</button><button id="placeNo">Anuluj</button></div>
+    <div><button id="placeHere">Tu, gdzie stoję</button><button id="placeShot">Ze screenshota</button><button id="placeNo">Anuluj</button></div>
   </div>
   <div id="stats">
     <div><b id="km">0 m</b><span id="kmLabel">łącznie</span></div>
@@ -53,6 +53,7 @@
   <header><div role="tablist" aria-label="Trasy i miejsca"><button id="tabWalks" role="tab" aria-selected="true">Trasy</button><button id="tabSpots" role="tab" aria-selected="false">Miejsca</button></div><button id="closeList">Gotowe</button></header>
   <div id="sums"></div>
   <ul id="walks"></ul>
+  <button id="listShot" hidden>Dodaj miejsce ze screenshota</button>
   <ul id="spotsList" hidden></ul>
   <footer>
     <p>Wszystko jest zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię: obejmuje trasy, miejsca, notatki i zdjęcia.</p>
@@ -84,6 +85,9 @@
 
 <dialog id="tap" aria-label="Miejsce na mapie"><div id="tapBody" class="sheet" tabindex="-1" autofocus></div></dialog>
 
+<dialog id="shot" aria-label="Chcę zobaczyć"><div id="shotBody" class="sheet" tabindex="-1" autofocus aria-live="polite"></div></dialog>
+<input id="shotFile" type="file" accept="image/*" hidden>
+
 <dialog id="spot" aria-label="Moje miejsce">
   <div id="spotBody" tabindex="-1" autofocus>
     <input id="spotName" placeholder="Nazwa miejsca" aria-label="Nazwa miejsca" maxlength="120" autocomplete="off">
@@ -106,15 +110,16 @@
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js?v=12"></script>
-<script src="exif.js?v=12"></script>
-<script src="app.js?v=12"></script>
-<script src="sign.js?v=12"></script>
-<script src="about.js?v=12"></script>
-<script src="places.js?v=12"></script>
-<script src="photos.js?v=12"></script>
-<script src="spots.js?v=12"></script>
-<script src="backup.js?v=12"></script>
-<script src="tap.js?v=12"></script>
+<script src="track.js?v=13"></script>
+<script src="exif.js?v=13"></script>
+<script src="app.js?v=13"></script>
+<script src="sign.js?v=13"></script>
+<script src="about.js?v=13"></script>
+<script src="places.js?v=13"></script>
+<script src="photos.js?v=13"></script>
+<script src="spots.js?v=13"></script>
+<script src="backup.js?v=13"></script>
+<script src="tap.js?v=13"></script>
+<script src="shot.js?v=13"></script>
 </body>
 </html>

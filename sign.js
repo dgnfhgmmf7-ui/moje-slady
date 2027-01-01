@@ -35,6 +35,31 @@ const Sign = {
     return words.sort((a, b) => b.size - a.size);
   },
 
+  /* Całe linie tekstu ze screenshota, od góry: [{text, conf, size, y}]. */
+  async lines(blob) {
+    this.worker ||= this.start().catch(e => { this.worker = null; throw e; });
+    const w = await this.worker, url = URL.createObjectURL(blob), img = new Image(), out = [];
+    try {
+      img.src = url; await img.decode();
+      const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+      const W = img.naturalWidth, H = img.naturalHeight, k = Math.min(1100 / Math.min(W, H), 2600 / Math.max(W, H), 2);
+      c.width = Math.round(W * k); c.height = Math.round(H * k);
+      for (const [i, psm] of ['3', '11'].entries()) { // 3: zwykły układ strony, 11: napisy rozrzucone po zdjęciu
+        g.drawImage(img, 0, 0, c.width, c.height); if (i) this.stretch(g, c);
+        await w.setParameters({ tessedit_pageseg_mode: psm });
+        const { data } = await w.recognize(c, {}, { blocks: true, text: false });
+        for (const b of data.blocks || []) for (const p of b.paragraphs) for (const l of p.lines) {
+          const ws = l.words.filter(x => x.confidence >= 45 && /[\p{L}\d]/u.test(x.text)); if (!ws.length) continue;
+          const hs = ws.map(x => x.bbox.y1 - x.bbox.y0).sort((a, b) => a - b), n = ws.reduce((s, x) => s + x.text.length, 0);
+          const line = { text: ws.map(x => x.text).join(' '), conf: ws.reduce((s, x) => s + x.confidence * x.text.length, 0) / n, size: hs[hs.length >> 1] / c.height, y: l.bbox.y0 / c.height }, f = this.fold(line.text);
+          if (f.length >= 3 && line.conf >= 50 && !out.some(o => this.fold(o.text) === f)) out.push(line);
+        }
+      }
+      c.width = 0;
+    } finally { URL.revokeObjectURL(url); }
+    return out.sort((a, b) => a.y - b.y);
+  },
+
   /* Dalsze podejścia: najmocniejszy kanał koloru, rozciągnięty kontrast. Pomaga na kolorowych szyldach. */
   stretch(g, c) {
     const im = g.getImageData(0, 0, c.width, c.height), d = im.data, span = [0, 1, 2].map(ch => { const h = new Uint32Array(256); for (let i = ch; i < d.length; i += 4) h[d[i]]++; const n = d.length / 4, cut = q => { let s = 0, v = 0; while (v < 255 && (s += h[v]) < n * q) v++; return v; }; return [cut(0.03), cut(0.97)]; });
@@ -50,7 +75,7 @@ const Sign = {
     for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])); row = next; }
     return row[b.length] <= max;
   },
-  COMMON: new Set('bank muzeum museum kosciol church kirche restauracja restaurant hotel apteka apotheke pharmacy sklep shop store cafe bar pub the and und der die das pod przy nad dla swietego swietej saint sankt palac zamek dom kamienica pomnik galeria centrum filia oddzial pizzeria kawiarnia piekarnia'.split(' ')),
+  COMMON: new Set('bank muzeum museum kosciol church kirche restauracja restaurant hotel apteka apotheke pharmacy sklep shop store cafe bar pub the and und der die das pod przy nad dla swietego swietej saint sankt palac zamek dom kamienica pomnik galeria centrum filia oddzial pizzeria kawiarnia piekarnia trattoria osteria ristorante bistro basilica bazylika katedra cathedral catedral'.split(' ')),
   KINDS: [[/^(muzeum|museum|musee|museo)$/, /^Muzeum/], [/^(apteka|apotheke|pharmacy)$/, /^Apteka/], [/^(hotel)$/, /^Hotel/], [/^(teatr|theater|theatre)$/, /^Teatr/], [/^(biblioteka|bibliothek|library|bucherei)$/, /^Biblioteka/], [/^(poczta)$/, /^Poczta/], [/^(kino|cinema)$/, /^Kino/]],
 
   /* Które miejsce z okolicy pasuje do napisu? */

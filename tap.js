@@ -21,7 +21,7 @@ const Tap = {
     clearTimeout(this.timer);
     if (document.body.classList.contains('placing') || document.querySelector('dialog[open]')) return;
     const q = latlng.wrap(); this.at = { lat: q.lat, lng: q.lng, exact: true }; follow = false;
-    this.fill(Places.el('b', 'Oznacz ten punkt', 'name'), Places.button('Nie chcę tu iść', () => this.mark(null, 'no'), 'no'),
+    this.fill(Places.el('b', 'Oznacz ten punkt', 'name'), Places.button('Chcę zobaczyć', () => this.mark(null, 'want'), 'want'), Places.button('Nie chcę tu iść', () => this.mark(null, 'no'), 'no'),
       Places.button('Byłam tu', () => this.mark(null, 'been')), Places.button('Ważne dla mnie', () => this.mark(null, 'star')),
       Places.button('Popraw położenie', () => { $('tap').close(); Spots.place(null, this.at); }), this.cancel());
     $('tap').showModal();
@@ -46,6 +46,7 @@ const Tap = {
   show(p, list, failed) {
     const el = Places.el.bind(Places), nodes = [el('b', p ? p.name : failed ? 'Nie udało się sprawdzić nazwy' : 'Nie znam nazwy tego punktu', 'name')];
     if (p) nodes.push(el('small', p.kind)); else nodes.push(el('small', failed ? 'Sprawdź internet. Możesz też zaznaczyć ten punkt bez nazwy.' : 'Wybierz miejsce z listy albo zaznacz ten punkt bez nazwy.'));
+    nodes.push(Places.button('Chcę zobaczyć', () => this.mark(p, 'want'), 'want'));
     nodes.push(Places.button('Nie chcę tu iść', () => this.mark(p, 'no'), 'no'));
     nodes.push(Places.button('Zapisz w moich miejscach', () => this.mark(p, 'been')));
     if (failed) nodes.push(Places.button('Spróbuj ponownie', () => this.find()));
@@ -62,12 +63,12 @@ const Tap = {
     const [lat, lng] = p ? p.at : [this.at.lat, this.at.lng], name = p ? p.name : '';
     const old = name && Spots.list.find(s => s.name === name && Track.dist([s.lat, s.lng], [lat, lng]) < 40);
     const s = old || { id: 'm' + Date.now() + Math.random().toString(36).slice(2, 6), lat: +(+lat).toFixed(6), lng: +(+lng).toFixed(6), type, name, note: '', t: Date.now(), photos: [] };
-    const before = s.type; if (type === 'no' || !old || old.type === 'no') s.type = type;
+    const before = s.type; if (type === 'no' || type === 'want' || !old || old.type === 'no') s.type = type;
     $('tap').close();
     if (!await Spots.save(s)) { s.type = before; return; }
     if (!old) Spots.list.push(s);
     Spots.draw();
-    if (type === 'no') say(`Skreślone: ${Spots.title(s)}. Aby to zmienić, naciśnij krzyżyk.`); else Spots.open(s);
+    if (type === 'no') say(`Skreślone: ${Spots.title(s)}. Aby to zmienić, naciśnij krzyżyk.`); else if (type === 'want') say(`Chcesz zobaczyć: ${Spots.title(s)}. Aby dodać notatkę, naciśnij gwiazdkę.`); else Spots.open(s);
     navigator.storage?.persist?.().catch(() => {});
   }
 };
