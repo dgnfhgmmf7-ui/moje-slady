@@ -88,3 +88,10 @@ h2{margin:0;font-size:20px}
 #info dt{color:var(--soft)}
 #info dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 #info a{color:#1b5fc4}
+#info .lead{font-size:18px;line-height:1.35}
+#info .lead:empty{display:none}
+#info summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+#info summary::after{content:"";width:8px;height:8px;margin-left:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#info details[open] summary::after{transform:rotate(-135deg)}
+#info details>*{margin:0 0 10px}
+#info details a{display:inline-block}

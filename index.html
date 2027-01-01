@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -62,7 +62,7 @@
   <p>Trafi na mapę tam, gdzie teraz stoisz.</p>
   <button id="pick">Wybierz z galerii</button>
   <p>W oknie ze zdjęciami naciśnij „Opcje” i włącz położenie. Bez niego aplikacja spróbuje dopasować miejsce do godziny na trasie.</p>
-  <p>Zdjęcia zostają tylko na tym telefonie. Gdy sprawdzasz, co to za miejsce, wysyłane jest samo położenie.</p>
+  <p>Zdjęcia zostają tylko na tym telefonie. Gdy sprawdzasz, co to za miejsce, wysyłane jest położenie i nazwa z szyldu, bez zdjęcia.</p>
   <button id="closeTip">Anuluj</button>
 </dialog>
 
@@ -76,10 +76,11 @@
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js?v=7"></script>
-<script src="exif.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="places.js?v=7"></script>
-<script src="photos.js?v=7"></script>
+<script src="track.js?v=8"></script>
+<script src="exif.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="sign.js?v=8"></script>
+<script src="places.js?v=8"></script>
+<script src="photos.js?v=8"></script>
 </body>
 </html>

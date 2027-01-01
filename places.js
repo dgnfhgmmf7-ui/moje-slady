@@ -5,8 +5,8 @@ const Places = {
   KINDS: {
     bank: 'Bank', atm: 'Bankomat', restaurant: 'Restauracja', cafe: 'Kawiarnia', bar: 'Bar', pub: 'Pub', fast_food: 'Bar szybkiej obsługi', ice_cream: 'Lodziarnia', pharmacy: 'Apteka', hospital: 'Szpital', clinic: 'Przychodnia', doctors: 'Gabinet lekarski', dentist: 'Dentysta', school: 'Szkoła', kindergarten: 'Przedszkole', university: 'Uczelnia', library: 'Biblioteka', theatre: 'Teatr', cinema: 'Kino', arts_centre: 'Centrum sztuki', townhall: 'Urząd miasta', police: 'Policja', post_office: 'Poczta', fuel: 'Stacja paliw', marketplace: 'Targ', fountain: 'Fontanna', place_of_worship: 'Świątynia', embassy: 'Ambasada', courthouse: 'Sąd',
     church: 'Kościół', cathedral: 'Katedra', chapel: 'Kaplica', synagogue: 'Synagoga', mosque: 'Meczet', monastery: 'Klasztor', castle: 'Zamek', palace: 'Pałac', monument: 'Pomnik', memorial: 'Miejsce pamięci', ruins: 'Ruiny', archaeological_site: 'Stanowisko archeologiczne', city_gate: 'Brama miejska', tower: 'Wieża', bridge: 'Most', tomb: 'Grobowiec',
-    museum: 'Muzeum', gallery: 'Galeria', hotel: 'Hotel', hostel: 'Hostel', attraction: 'Atrakcja', artwork: 'Dzieło sztuki', viewpoint: 'Punkt widokowy', zoo: 'Zoo', park: 'Park', garden: 'Ogród', playground: 'Plac zabaw', stadium: 'Stadion', sports_centre: 'Centrum sportowe', fitness_centre: 'Siłownia',
-    supermarket: 'Supermarket', convenience: 'Sklep spożywczy', bakery: 'Piekarnia', clothes: 'Sklep odzieżowy', shoes: 'Sklep obuwniczy', books: 'Księgarnia', hairdresser: 'Fryzjer', beauty: 'Salon urody', chemist: 'Drogeria', optician: 'Optyk', jewelry: 'Jubiler', florist: 'Kwiaciarnia', mall: 'Galeria handlowa', department_store: 'Dom towarowy', insurance: 'Ubezpieczenia', estate_agent: 'Biuro nieruchomości', lawyer: 'Kancelaria', station: 'Stacja'
+    bureau_de_change: 'Kantor', car_rental: 'Wypożyczalnia samochodów', casino: 'Kasyno', nightclub: 'Klub nocny', community_centre: 'Dom kultury', veterinary: 'Weterynarz', wayside_shrine: 'Kapliczka', basilica: 'Kościół', fort: 'Fort', city_wall: 'Mur miejski', museum: 'Muzeum', gallery: 'Galeria', hotel: 'Hotel', hostel: 'Hostel', attraction: 'Atrakcja', artwork: 'Dzieło sztuki', viewpoint: 'Punkt widokowy', zoo: 'Zoo', park: 'Park', garden: 'Ogród', playground: 'Plac zabaw', stadium: 'Stadion', sports_centre: 'Centrum sportowe', fitness_centre: 'Siłownia',
+    supermarket: 'Supermarket', convenience: 'Sklep spożywczy', bakery: 'Piekarnia', clothes: 'Sklep odzieżowy', shoes: 'Sklep obuwniczy', books: 'Księgarnia', hairdresser: 'Fryzjer', beauty: 'Salon urody', chemist: 'Drogeria', optician: 'Optyk', jewelry: 'Jubiler', florist: 'Kwiaciarnia', mall: 'Galeria handlowa', department_store: 'Dom towarowy', insurance: 'Ubezpieczenia', estate_agent: 'Biuro nieruchomości', lawyer: 'Kancelaria', mobile_phone: 'Salon telefoniczny', electronics: 'Sklep z elektroniką', furniture: 'Sklep meblowy', gift: 'Sklep z pamiątkami', kiosk: 'Kiosk', tobacco: 'Sklep tytoniowy', alcohol: 'Sklep z alkoholem', butcher: 'Sklep mięsny', confectionery: 'Cukiernia', toys: 'Sklep z zabawkami', sports: 'Sklep sportowy', travel_agency: 'Biuro podróży', laundry: 'Pralnia', tattoo: 'Studio tatuażu', massage: 'Salon masażu', car: 'Salon samochodowy', station: 'Stacja'
   },
   GROUPS: { amenity: 'Miejsce', shop: 'Sklep', tourism: 'Turystyka', historic: 'Zabytek', office: 'Biuro', leisure: 'Rekreacja', craft: 'Rzemiosło', healthcare: 'Zdrowie', building: 'Budynek', man_made: 'Obiekt', railway: 'Kolej' },
   SKIP: new Set(['parking', 'parking_entrance', 'parking_space', 'bench', 'waste_basket', 'vending_machine', 'bicycle_parking', 'post_box', 'recycling', 'toilets', 'information', 'telephone', 'charging_station', 'bus_stop', 'tram_stop', 'tomb', 'grave', 'wayside_cross', 'boundary_stone']),
@@ -54,7 +54,7 @@ const Places = {
       if (!same) out.push(p);
       else if (p.wiki) same.wiki = p.wiki;
     }
-    return out.sort((a, b) => a.atm - b.atm || a.d - b.d).slice(0, 15);
+    return out.sort((a, b) => a.atm - b.atm || a.d - b.d);
   },
 
   /* Co jest obok zdjęcia? Jedno niedostępne źródło nie psuje reszty. */
@@ -99,37 +99,61 @@ const Places = {
     return rows;
   },
 
-  /* Artykuł: najpierw po polsku, a jeśli go nie ma, w języku podanym w danych. */
+  /* Jedno zwykłe zdanie: co to jest. */
+  lead(name, kind, x) {
+    const t = x?.extratags || {}, v = x?.type;
+    const faith = { roman_catholic: 'rzymskokatolicki', catholic: 'katolicki', greek_catholic: 'greckokatolicki', orthodox: 'prawosławny', lutheran: 'luterański', evangelical: 'ewangelicki', protestant: 'protestancki' }[t.denomination];
+    const about = { nature: 'historii naturalnej', natural: 'historii naturalnej', natural_history: 'historii naturalnej', history: 'historyczne', local: 'regionalne', art: 'sztuki', technology: 'techniki', railway: 'kolejnictwa', military: 'wojskowe', archaeological: 'archeologiczne', ethnography: 'etnograficzne', science: 'nauki' }[t.museum || t.museum_type];
+    const food = { italian: 'włoską', pizza: 'włoską', polish: 'polską', german: 'niemiecką', regional: 'regionalną', chinese: 'chińską', japanese: 'japońską', sushi: 'japońską', indian: 'indyjską', vietnamese: 'wietnamską', thai: 'tajską', turkish: 'turecką', greek: 'grecką', french: 'francuską', mexican: 'meksykańską', american: 'amerykańską', asian: 'azjatycką', georgian: 'gruzińską' }[(t.cuisine || '').split(';')[0]];
+    if (v === 'bank') return `To filia banku ${name}.`;
+    if (v === 'atm') return `To bankomat banku ${name}.`;
+    if (kind === 'Kościół' || kind === 'Katedra') return `To ${kind.toLowerCase()}${faith && kind === 'Kościół' ? ' ' + faith : ''}.`;
+    if (kind === 'Muzeum') return `To muzeum${about ? ' ' + about : ''}.`;
+    if (v === 'restaurant') return `To restauracja${food ? ' z kuchnią ' + food : ''}.`;
+    if (Object.values(this.KINDS).includes(kind) || ['Sklep', 'Biuro', 'Budynek', 'Zabytek'].includes(kind)) return `To ${kind.toLowerCase()}.`;
+    return '';
+  },
+
+  /* Pierwsze zdania artykułu, do około 300 znaków, bez łamania skrótów typu „św.” i „m.in.”. */
+  brief(text) {
+    const s = text.replace(/\s*\([^()]*(\([^()]*\)[^()]*)*\)/g, '').replace(/\s+/g, ' ').trim(); let end = 0;
+    for (const m of s.matchAll(/[\p{L}\d]{4,}[.!?](?=\s+\p{Lu}|$)/gu)) { const at = m.index + m[0].length; if (end && at > 300) break; end = at; if (end > 180) break; }
+    return end && end <= 450 ? s.slice(0, end) : s.length <= 300 ? s : s.slice(0, s.lastIndexOf(' ', 300)) + '…';
+  },
+
+  /* Artykuł i krótki opis. Opis pokazujemy tylko po polsku, a artykuł w innym języku zostaje jako odnośnik. */
   async article(tag, item) {
-    let m = /^([a-z-]{2,12}):(.+)$/.exec(tag || ''), lang = m?.[1], title = m?.[2];
+    let m = /^([a-z-]{2,12}):(.+)$/.exec(tag || ''), lang = m?.[1], title = m?.[2], short = '';
     if (lang !== 'pl' && /^Q\d+$/.test(item || '')) try {
-      const e = (await this.get('https://www.wikidata.org/w/api.php', { action: 'wbgetentities', ids: item, props: 'sitelinks', sitefilter: 'plwiki|enwiki|dewiki', format: 'json', origin: '*' })).entities[item].sitelinks;
-      if (e.plwiki) { lang = 'pl'; title = e.plwiki.title; } else if (!title) for (const l of ['en', 'de']) if (e[l + 'wiki'] && !title) { lang = l; title = e[l + 'wiki'].title; }
-    } catch { /* zostaje artykuł z danych mapy */ }
-    if (!title) return null;
-    const q = await this.get(`https://${lang}.wikipedia.org/w/api.php`, { action: 'query', prop: 'extracts', exintro: 1, explaintext: 1, redirects: 1, titles: title, format: 'json', formatversion: 2, origin: '*' });
-    const p = q.query.pages[0]; if (!p || p.missing || !p.extract) return null;
-    const text = p.extract.trim();
-    return { text: text.length > 1500 ? text.slice(0, text.lastIndexOf(' ', 1500)) + '…' : text, url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, '_'))}`, lang };
+      const e = (await this.get('https://www.wikidata.org/w/api.php', { action: 'wbgetentities', ids: item, props: 'sitelinks|descriptions', languages: 'pl', sitefilter: 'plwiki|enwiki|dewiki', format: 'json', origin: '*' })).entities[item], links = e.sitelinks || {};
+      short = e.descriptions?.pl?.value || '';
+      if (links.plwiki) { lang = 'pl'; title = links.plwiki.title; } else if (!title) for (const l of ['en', 'de']) if (links[l + 'wiki'] && !title) { lang = l; title = links[l + 'wiki'].title; }
+    } catch (e) { if (!title) throw e; }
+    if (!title) return short ? { about: short, text: '', url: '', lang: '' } : null;
+    const url = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+    if (lang !== 'pl') return { about: short, text: '', url, lang };
+    const q = await this.get('https://pl.wikipedia.org/w/api.php', { action: 'query', prop: 'extracts', exintro: 1, explaintext: 1, redirects: 1, titles: title, format: 'json', formatversion: 2, origin: '*' });
+    const text = (q.query.pages[0]?.extract || '').trim();
+    return { about: text ? this.brief(text) : short, text: text.length > 1500 ? text.slice(0, text.lastIndexOf(' ', 1500)) + '…' : text, url, lang };
   },
 
   async details(p) {
-    let x = p.full; const out = { name: p.name, kind: p.kind, rows: [], text: '', url: '', lang: '', brand: false, partial: false };
+    let x = p.full; const out = { name: p.name, kind: p.kind, lead: '', about: '', rows: [], text: '', url: '', lang: '', brand: false, partial: false };
     if (!x && p.osm) try { x = (await this.nominatim('lookup', { osm_ids: p.osm }))[0]; } catch { out.partial = true; }
     const t = x?.extratags || {};
     if (x) { out.rows = this.rows(x); out.kind = this.kind(x.category, x.type, t); }
+    out.lead = x ? this.lead(p.name, out.kind, x) : p.wiki ? '' : this.lead(p.name, p.kind, { type: { Bank: 'bank', Bankomat: 'atm' }[p.kind] });
     try {
       let a = await this.article(p.wiki ? 'pl:' + p.wiki : t.wikipedia, t.wikidata);
       if (!a && (t['brand:wikidata'] || t['brand:wikipedia'])) { a = await this.article(t['brand:wikipedia'], t['brand:wikidata']); out.brand = !!a; }
       if (a) Object.assign(out, a);
     } catch { out.partial = true; }
-    if (out.partial && !out.rows.length && !out.text) throw new Error('offline');
     return out;
   },
 
   valid(p) {
     const s = x => typeof x === 'string';
-    return !!p && s(p.name) && s(p.kind) && s(p.text) && s(p.lang) && (p.url === '' || !!this.link(p.url)) && Array.isArray(p.rows) && p.rows.every(r => Array.isArray(r) && s(r[0]) && s(r[1]) && (r[2] === undefined || /^tel:[\d+]*$/.test(r[2]) || !!this.link(r[2])));
+    return !!p && ['lead', 'about', 'note'].every(k => p[k] === undefined || s(p[k])) && s(p.name) && s(p.kind) && s(p.text) && s(p.lang) && (p.url === '' || !!this.link(p.url)) && Array.isArray(p.rows) && p.rows.every(r => Array.isArray(r) && s(r[0]) && s(r[1]) && (r[2] === undefined || /^tel:[\d+]*$/.test(r[2]) || !!this.link(r[2])));
   },
 
   /* ---------- karta pod zdjęciem ---------- */
@@ -145,8 +169,27 @@ const Places = {
     const label = this.el('label'), box = this.el('input'); box.type = 'checkbox'; box.id = 'autoLookup'; box.checked = pref('lookup') !== '0';
     label.append(box, ' Sprawdzaj od razu po zrobieniu zdjęcia');
     box.onchange = () => { if (pref('lookup') !== null || !box.checked) pref('lookup', box.checked ? '1' : '0'); };
-    this.fill(this.button('Co to za miejsce?', () => { pref('lookup', box.checked ? '1' : '0'); this.find(photo); }, 'main'), label,
-      this.el('small', 'Aby znaleźć informacje, aplikacja wysyła położenie zdjęcia do serwisów OpenStreetMap i Wikipedia. Samo zdjęcie nigdzie nie jest wysyłane.'));
+    this.fill(this.button('Co to za miejsce?', () => { pref('lookup', box.checked ? '1' : '0'); this.identify(photo); }, 'main'), label,
+      this.el('small', 'Aby znaleźć informacje, aplikacja wysyła położenie zdjęcia i odczytaną nazwę do serwisów OpenStreetMap i Wikipedia. Samo zdjęcie nigdzie nie jest wysyłane. Przy pierwszym użyciu pobierze około 7 MB.'));
+  },
+
+  /* Samodzielnie ustala, co jest na zdjęciu: najpierw napis z szyldu, potem położenie. */
+  async identify(photo) {
+    const job = ++this.job;
+    this.fill(this.el('p', 'Odczytuję szyld i sprawdzam okolicę…'));
+    const sign = run('readonly', s => s.get(photo.id), 'images').then(big => big ? Sign.read(new Blob([big.buf], { type: big.type || 'image/jpeg' })) : []).catch(() => null);
+    let list = [], failed = false;
+    const [words] = await Promise.all([sign, this.nearby(photo).then(l => { list = l; }, () => { failed = true; })]);
+    if (job !== this.job) return;
+    let hit = Sign.match(words || [], list);
+    const ask = !hit && Sign.query(words || []);
+    if (ask) { const more = await this.search(ask, photo).catch(() => []); if (job !== this.job) return; hit = Sign.match(words, more); }
+    if (hit) return this.pick(photo, hit, list, '', 'Rozpoznane po napisie na zdjęciu.');
+    if (failed) return this.choose(photo, [], true);
+    const star = p => p.wiki || /Muzeum|Kościół|Katedra|Kaplica|Świątynia|Zamek|Pałac|Pomnik|Zabytek|Teatr|Atrakcja/.test(p.kind) ? 30 : 0;
+    const best = list.filter(p => p.d <= (photo.exact ? 60 : 120) && !p.atm).sort((a, b) => a.d - star(a) - b.d + star(b))[0];
+    if (best) return this.pick(photo, best, list, '', words === null ? 'Nie udało się uruchomić odczytu napisów. To najbliższe znane miejsce, więc może być inne.' : 'Na zdjęciu nie ma czytelnej nazwy. To najbliższe znane miejsce, więc może być inne.');
+    this.choose(photo, list, false);
   },
 
   async find(photo, name) {
@@ -161,7 +204,7 @@ const Places = {
     const form = this.el('form'), input = this.el('input'), ul = this.el('ul');
     input.id = 'sign'; input.placeholder = 'Nazwa z szyldu'; input.setAttribute('aria-label', 'Nazwa z szyldu'); input.maxLength = 80; input.value = name || ''; input.enterKeyHint = 'search';
     form.append(input, this.button('Szukaj')); form.onsubmit = e => { e.preventDefault(); input.blur(); if (input.value.trim()) this.find(photo, input.value.trim()); };
-    for (const p of list) {
+    for (const p of list.slice(0, 15)) {
       const b = this.button(p.name, () => this.pick(photo, p, list, name)); b.append(this.el('small', p.kind + ', ' + (p.d < 5 ? 'tutaj' : 'około ' + Math.round(p.d / 5) * 5 + ' m')));
       const li = this.el('li'); li.append(b); ul.append(li);
     }
@@ -170,29 +213,31 @@ const Places = {
     this.fill(this.el('b', head), ...(failed ? [this.button('Spróbuj ponownie', () => this.find(photo, name), 'main')] : []), ul, form, ...gap, this.el('small', 'Dane: © OpenStreetMap, Wikipedia'));
   },
 
-  async pick(photo, p, list, name) {
+  async pick(photo, p, list, name, note = '') {
     const job = ++this.job;
     this.fill(this.el('p', `Szukam informacji: ${p.name}…`));
     try {
-      const place = await this.details(p);
+      const place = { ...await this.details(p), note };
       if (Photos.list.includes(photo)) { photo.place = place; await run('readwrite', s => s.put(photo), 'photos').catch(() => say('Nie udało się zapisać informacji o miejscu.')); }
       if (job === this.job) this.card(photo, list, name);
     } catch { if (job === this.job) this.choose(photo, list, true, name); }
   },
 
   card(photo, list, name) {
-    const p = photo.place, dl = this.el('dl'), nodes = [this.el('b', p.name, 'name'), this.el('small', p.kind)];
+    const p = photo.place, dl = this.el('dl'), more = this.el('details'), nodes = [this.el('b', p.name, 'name')];
     const a = (text, href) => { const l = this.el('a', text); l.href = href; if (!href.startsWith('tel:')) { l.target = '_blank'; l.rel = 'noopener'; } return l; };
+    nodes.push(this.el('p', p.lead || (p.about ? '' : p.kind), 'lead'));
+    if (p.about) nodes.push(this.el('p', p.brand && !p.text ? `${p.name}: ${p.about}` : p.about));
+    if (p.note) nodes.push(this.el('small', p.note));
+    nodes.push(this.button('To inne miejsce', () => list ? this.choose(photo, list, false, name) : this.find(photo)));
     for (const [k, v, href] of p.rows) { const dd = this.el('dd'); dd.append(href ? a(v, href) : v); dl.append(this.el('dt', k), dd); }
-    if (p.rows.length) nodes.push(dl);
-    if (p.text) {
-      if (p.brand) nodes.push(this.el('b', 'O firmie'));
-      for (const s of p.text.split(/\n+/)) nodes.push(this.el('p', s));
-      nodes.push(a(p.lang === 'pl' ? 'Czytaj więcej w Wikipedii' : p.lang === 'de' ? 'Więcej w Wikipedii (po niemiecku)' : p.lang === 'en' ? 'Więcej w Wikipedii (po angielsku)' : 'Więcej w Wikipedii (w innym języku)', p.url));
-    }
-    if (!p.rows.length && !p.text) nodes.push(this.el('p', 'Nie ma więcej informacji o tym miejscu.'));
-    if (p.partial) nodes.push(this.el('small', 'Część informacji się nie wczytała. Wybierz miejsce jeszcze raz, aby spróbować ponownie.'));
-    nodes.push(this.button('To inne miejsce', () => list ? this.choose(photo, list, false, name) : this.find(photo)), this.el('small', 'Dane: © OpenStreetMap, Wikipedia (CC BY-SA). Godziny mogą być nieaktualne.'));
+    more.append(this.el('summary', 'Więcej informacji'));
+    if (p.rows.length) more.append(dl);
+    if (p.text && p.text !== p.about) for (const s of p.text.split(/\n+/)) more.append(this.el('p', s));
+    if (p.url) more.append(a(p.lang === 'pl' ? 'Czytaj więcej w Wikipedii' : p.lang === 'de' ? 'Więcej w Wikipedii (po niemiecku)' : p.lang === 'en' ? 'Więcej w Wikipedii (po angielsku)' : 'Więcej w Wikipedii (w innym języku)', p.url));
+    more.append(this.el('small', 'Dane: © OpenStreetMap, Wikipedia (CC BY-SA). Godziny mogą być nieaktualne.'));
+    nodes.push(more);
+    if (p.partial) nodes.push(this.el('small', 'Część informacji się nie wczytała.'), this.button('Spróbuj ponownie', () => this.identify(photo)));
     this.fill(...nodes);
   }
 };

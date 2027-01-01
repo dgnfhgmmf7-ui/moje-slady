@@ -90,7 +90,7 @@ const Photos = {
     if (full) out.push('Brakuje miejsca w telefonie, więc część zdjęć nie została dodana.');
     say(out.join(' '), !!(lost || bad || full || kept.length));
     /* Po zrobieniu zdjęcia od razu je otwieramy i, jeśli się na to zgodziłaś, sprawdzamy miejsce. */
-    if (shotNow && added.length === 1 && !document.querySelector('dialog[open]')) { this.open([shotNow]); if (Places.auto()) Places.find(shotNow); }
+    if (shotNow && added.length === 1 && !document.querySelector('dialog[open]')) { this.open([shotNow]); if (Places.auto()) Places.identify(shotNow); }
     navigator.storage?.persist?.().catch(() => {});
   },
 
