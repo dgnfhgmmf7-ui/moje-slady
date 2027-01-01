@@ -144,3 +144,22 @@ h2{margin:0;font-size:20px}
 #zoom[open]{display:flex;flex-direction:column}
 #zoomImg{flex:1;min-height:0;width:100%;object-fit:contain}
 #zoom button:not(.sure){background:#26304d;color:#fff}
+.spot [data-type=no]{background:none;border:0;box-shadow:none;color:#e01b24;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff)}
+.spot [data-type=no]::after{display:none}
+.spot [data-type=no] svg{width:36px;height:36px;stroke-width:4.5}
+#spotsList [data-type=no]{background:#d3141d}
+#spotType [data-type=no] svg{color:#d3141d}
+#spotType button{flex-direction:column;gap:3px;font-size:15px}
+#tap{width:min(520px,100%);max-width:100%;max-height:70dvh;margin:auto auto 0;border:0;padding:0;border-radius:24px 24px 0 0;color:inherit;background:var(--paper)}
+#tap::backdrop{background:#1d2b5340}
+.sheet{padding:18px 16px calc(12px + env(safe-area-inset-bottom));max-height:70dvh;overflow:auto;overscroll-behavior:contain}
+.sheet>*{display:block;margin:0 0 10px}
+.sheet .name{font-size:20px;line-height:1.2;margin-bottom:2px;overflow-wrap:anywhere}
+.sheet small{display:block;font-weight:400;color:var(--soft);font-size:14px;line-height:1.35}
+.sheet>button{width:100%}
+.sheet .main{background:var(--ink);color:#fff}
+.sheet .no{background:#d3141d;color:#fff;min-height:54px;font-size:18px}
+.sheet ul{list-style:none;padding:0}
+.sheet li button{width:100%;text-align:left;padding:8px 12px;margin-bottom:6px;overflow-wrap:anywhere}
+.sheet>:last-child{margin-bottom:0}
+#spotBody,#tapBody,#tap,#spot{outline:none}

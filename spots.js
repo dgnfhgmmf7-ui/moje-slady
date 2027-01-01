@@ -2,7 +2,7 @@
 /* Moje miejsca: {id, lat, lng, type, name, note, t, photos: [{id, thumb}]}. Duże zdjęcia są w magazynie 'images'.
    Wszystko zapisuje się od razu podczas pisania, bo iPhone potrafi zamknąć aplikację w trakcie robienia zdjęcia. */
 const Spots = {
-  TYPES: { been: ['Byłam tu', 'M5 12.5l4.5 4.5L19 7.5'], star: ['Ważne dla mnie', 'M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z'] },
+  TYPES: { been: ['Byłam tu', 'M5 12.5l4.5 4.5L19 7.5'], star: ['Ważne dla mnie', 'M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z'], no: ['Nie chcę tu iść', 'M5 5l14 14M19 5L5 19'] },
   list: [], markers: L.layerGroup(), now: null, moving: null, timer: null, url: null, pic: null, file: null,
 
   valid(p) {
@@ -21,7 +21,7 @@ const Spots = {
     this.markers.clearLayers();
     for (const p of this.list) {
       const el = document.createElement('div'); el.dataset.type = p.type; el.append(this.icon(p.type));
-      L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'spot', html: el, iconSize: [40, 40], iconAnchor: [20, 47] }), title: this.title(p), zIndexOffset: -500 }).on('click', () => this.open(p)).addTo(this.markers);
+      L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'spot', html: el, iconSize: [40, 40], iconAnchor: [20, p.type === 'no' ? 20 : 47] }), title: (p.type === 'no' ? 'Nie chcę tu iść: ' : '') + this.title(p), zIndexOffset: -500 }).on('click', () => this.open(p)).addTo(this.markers);
     }
   },
 
@@ -102,7 +102,7 @@ const Spots = {
   /* ---------- lista ---------- */
   rows() {
     const ul = $('spotsList'); ul.textContent = '';
-    if (!this.list.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nie masz jeszcze żadnych miejsc. Naciśnij znacznik z plusem na mapie albo przytrzymaj palec na wybranym punkcie.'; return ul.append(li); }
+    if (!this.list.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nie masz jeszcze żadnych miejsc. Dotknij miejsca na mapie albo naciśnij znacznik z plusem.'; return ul.append(li); }
     for (const p of [...this.list].sort((a, b) => b.t - a.t)) {
       const li = document.createElement('li'), b = document.createElement('button'), i = document.createElement('small'), dot = document.createElement('i');
       dot.dataset.type = p.type; dot.append(this.icon(p.type)); b.className = 'show'; b.textContent = this.title(p);

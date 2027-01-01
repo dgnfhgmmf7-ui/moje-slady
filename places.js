@@ -37,13 +37,13 @@ const Places = {
 
   fromNominatim(x, at) {
     if (!x || !x.osm_id || !x.name || this.SKIP.has(x.type)) return null;
-    return { osm: x.osm_type[0].toUpperCase() + x.osm_id, name: x.name, kind: this.kind(x.category, x.type, x.extratags || {}), d: this.far(at, x.boundingbox), atm: x.type === 'atm', full: x };
+    return { osm: x.osm_type[0].toUpperCase() + x.osm_id, name: x.name, kind: this.kind(x.category, x.type, x.extratags || {}), d: this.far(at, x.boundingbox), at: [+x.lat, +x.lon], atm: x.type === 'atm', full: x };
   },
   fromPhoton(f, at) {
     const p = f?.properties, g = f?.geometry?.coordinates;
     if (!p || !p.name || !p.osm_id || !Array.isArray(g) || !this.GROUPS[p.osm_key] || this.SKIP.has(p.osm_value)) return null;
     const e = p.extent, box = Array.isArray(e) && e.length === 4 ? [e[1], e[3], e[0], e[2]] : [g[1], g[1], g[0], g[0]];
-    return { osm: p.osm_type + p.osm_id, name: p.name, kind: this.kind(p.osm_key, p.osm_value), d: this.far(at, box), atm: p.osm_value === 'atm' };
+    return { osm: p.osm_type + p.osm_id, name: p.name, kind: this.kind(p.osm_key, p.osm_value), d: this.far(at, box), at: [g[1], g[0]], atm: p.osm_value === 'atm' };
   },
 
   merge(groups) {
@@ -64,7 +64,7 @@ const Places = {
       this.nominatim('reverse', { lat: at.lat, lon: at.lng, layer: 'poi,manmade', zoom: 18 }).then(x => [this.fromNominatim(x, at)]),
       this.get('https://photon.komoot.io/reverse', { lat: at.lat, lon: at.lng, lang: 'default', radius: r / 1000, limit: 50, osm_tag: ['!historic:tomb', '!amenity:bench', '!amenity:parking', '!amenity:vending_machine', '!highway', '!place'] }).then(x => x.features.map(f => this.fromPhoton(f, at))),
       this.get('https://pl.wikipedia.org/w/api.php', { action: 'query', list: 'geosearch', gscoord: at.lat + '|' + at.lng, gsradius: r, gslimit: 10, format: 'json', origin: '*' })
-        .then(x => x.query.geosearch.map(g => ({ wiki: g.title, name: g.title, kind: 'Artykuł w Wikipedii', d: g.dist, atm: false })))
+        .then(x => x.query.geosearch.map(g => ({ wiki: g.title, name: g.title, kind: 'Artykuł w Wikipedii', d: g.dist, at: [g.lat, g.lon], atm: false })))
     ]);
     if (all.every(x => x.status === 'rejected')) throw new Error('offline');
     const list = this.merge(all.map(x => x.value || [])).filter(p => p.d <= r);

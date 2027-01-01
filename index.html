@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -82,8 +82,10 @@
   <div><button id="prev" aria-label="Poprzednie zdjęcie">‹</button><button id="next" aria-label="Następne zdjęcie">›</button><button id="savePhoto">Zapisz w telefonie</button><button id="delPhoto">Usuń z mapy</button><button id="closeViewer">Zamknij</button></div>
 </dialog>
 
+<dialog id="tap" aria-label="Miejsce na mapie"><div id="tapBody" class="sheet" tabindex="-1" autofocus></div></dialog>
+
 <dialog id="spot" aria-label="Moje miejsce">
-  <div id="spotBody">
+  <div id="spotBody" tabindex="-1" autofocus>
     <input id="spotName" placeholder="Nazwa miejsca" aria-label="Nazwa miejsca" maxlength="120" autocomplete="off">
     <div id="spotType" role="radiogroup" aria-label="Rodzaj miejsca"></div>
     <textarea id="spotNote" placeholder="Notatka" aria-label="Notatka" rows="5" maxlength="20000"></textarea>
@@ -104,14 +106,15 @@
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js?v=10"></script>
-<script src="exif.js?v=10"></script>
-<script src="app.js?v=10"></script>
-<script src="sign.js?v=10"></script>
-<script src="about.js?v=10"></script>
-<script src="places.js?v=10"></script>
-<script src="photos.js?v=10"></script>
-<script src="spots.js?v=10"></script>
-<script src="backup.js?v=10"></script>
+<script src="track.js?v=11"></script>
+<script src="exif.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="sign.js?v=11"></script>
+<script src="about.js?v=11"></script>
+<script src="places.js?v=11"></script>
+<script src="photos.js?v=11"></script>
+<script src="spots.js?v=11"></script>
+<script src="backup.js?v=11"></script>
+<script src="tap.js?v=11"></script>
 </body>
 </html>
