@@ -1,7 +1,7 @@
 'use strict';
 /* Zdjęcia na mapie. Zostają w telefonie: 'photos' to miejsce i miniaturka, 'images' to większy podgląd. */
 const Photos = {
-  list: [], shown: true, markers: L.layerGroup(), group: [], at: 0, url: null,
+  list: [], shown: true, markers: L.layerGroup(), group: [], at: 0, url: null, file: null, pending: [],
 
   valid: p => !!p && typeof p.id === 'string' && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lng) && Math.abs(p.lng) <= 180 &&
     (p.t === null || Number.isFinite(p.t)) && typeof p.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.thumb),
@@ -45,32 +45,48 @@ const Photos = {
     } finally { URL.revokeObjectURL(url); }
   },
 
-  async add(files) {
-    let exact = 0, near = 0, lost = 0, bad = 0, full = false; const added = [];
+  /* Aparat otwarty z aplikacji oddaje plik „image.jpg” bez miejsca i zwykle bez daty. Zdjęcia z galerii mają własne nazwy. */
+  fresh: (files, t) => files.length === 1 && files[0].name === 'image.jpg' && (t === null || Math.abs(Date.now() - t) < 2 * 60e3),
+
+  /* Miejsce, w którym stoisz: [lat, lng, dokładność] albo null. */
+  async now() {
+    const pos = await new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }) : ok(null));
+    if (pos) return [pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy];
+    if (current && here && Date.now() - lastFix < 2 * 60e3) { const q = here.getLatLng(); return [q.lat, q.lng, Infinity]; }
+    return null;
+  },
+
+  async add(files, shot = false) {
+    let exact = 0, near = 0, lost = 0, bad = 0, full = false; const added = [], kept = [];
     for (const [i, f] of files.entries()) {
       say(`Dodaję zdjęcie ${i + 1} z ${files.length}…`, true);
       try {
-        const x = Exif.read(await f.arrayBuffer()), place = x.lat !== null ? [x.lat, x.lng] : x.t !== null ? Exif.locate(walks, x.t) : null;
-        if (!place) { lost++; continue; }
+        const raw = await f.arrayBuffer(), x = Exif.read(raw), taken = shot || this.fresh(files, x.t);
+        if (taken && x.t === null) x.t = f.takenAt || Date.now();
+        const spot = taken && x.lat === null ? await this.now() : null;
+        const place = x.lat !== null ? [x.lat, x.lng] : spot || (x.t !== null ? Exif.locate(walks, x.t) : null);
+        if (!place) { if (taken) { f.takenAt = x.t; kept.push(f); } else lost++; continue; }
         const s = await this.shrink(f), id = `p${x.t ?? 's' + f.size}-${x.sub}-${s.W}x${s.H}`, old = this.list.find(p => p.id === id);
-        const p = { id, lat: place[0], lng: place[1], t: x.t, exact: x.lat !== null, thumb: s.thumb };
+        const p = { id, lat: place[0], lng: place[1], t: x.t, exact: x.lat !== null || !!spot && spot[2] <= 50, thumb: s.thumb };
+        if (spot) p.here = true;
         if (old?.exact && !p.exact) { p.lat = old.lat; p.lng = old.lng; p.exact = true; }
         try {
-          await run('readwrite', st => st.put({ id, buf: s.buf }), 'images');
+          await run('readwrite', st => st.put(taken ? { id, buf: raw, type: f.type || 'image/jpeg' } : { id, buf: s.buf }), 'images');
           await run('readwrite', st => st.put(p), 'photos');
-        } catch { full = true; break; }
+        } catch { full = true; if (taken) { f.takenAt = x.t; kept.push(f); } break; }
         this.list = this.list.filter(q => q.id !== id); this.list.push(p); added.push(p); p.exact ? exact++ : near++;
       } catch { bad++; }
     }
-    pref('photoTip', exact && !near && !lost ? 'ok' : null);
+    this.pending = this.pending.filter(f => !files.includes(f)).concat(kept);
     if (added.length) { this.shown = true; pref('photos', '1'); follow = false; this.draw(); this.fit(added); }
     const out = [];
     if (added.length) out.push(`Zdjęcia na mapie: ${added.length}.`);
-    if (near) out.push(`Według godziny i trasy, czyli w przybliżeniu: ${near}.`);
+    if (near) out.push(`W przybliżonym miejscu: ${near}.`);
+    if (kept.length && !full) out.push('Nie znam miejsca tego zdjęcia. Włącz lokalizację, naciśnij „Dodaj zdjęcia” i spróbuj jeszcze raz. Nie zamykaj aplikacji, bo zdjęcie przepadnie.');
     if (lost) out.push(`Bez lokalizacji, niedodane: ${lost}. Wybierz je jeszcze raz i w „Opcje” włącz położenie.`);
     if (bad) out.push(`Nie udało się otworzyć: ${bad}.`);
     if (full) out.push('Brakuje miejsca w telefonie, więc część zdjęć nie została dodana.');
-    say(out.join(' '), !!(lost || bad || full));
+    say(out.join(' '), !!(lost || bad || full || kept.length));
     navigator.storage?.persist?.().catch(() => {});
   },
 
@@ -82,11 +98,14 @@ const Photos = {
     $('prev').hidden = $('next').hidden = this.group.length < 2;
     $('delPhoto').classList.remove('sure'); $('delPhoto').textContent = 'Usuń z mapy';
     $('when').textContent = p.t ? new Date(p.t).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Nieznana data';
-    $('where').textContent = (p.exact ? 'Miejsce zapisane w zdjęciu' : 'Miejsce przybliżone, według trasy') + (this.group.length > 1 ? `, ${this.at + 1} z ${this.group.length}` : '');
-    img.src = p.thumb;
+    $('where').textContent = (p.here ? (p.exact ? 'Miejsce, w którym stałaś' : 'Miejsce przybliżone') : p.exact ? 'Miejsce zapisane w zdjęciu' : 'Miejsce przybliżone, według trasy') + (this.group.length > 1 ? `, ${this.at + 1} z ${this.group.length}` : '');
+    img.src = p.thumb; this.file = null; $('savePhoto').hidden = true;
     const big = await run('readonly', s => s.get(p.id), 'images').catch(() => null);
     if (this.group[this.at] !== p || !$('viewer').open) return;
-    this.free(); if (big) img.src = this.url = URL.createObjectURL(new Blob([big.buf], { type: 'image/jpeg' }));
+    this.free(); if (!big) return;
+    this.file = new File([big.buf], 'zdjecie.jpg', { type: big.type || 'image/jpeg' });
+    img.src = this.url = URL.createObjectURL(this.file);
+    $('savePhoto').hidden = !navigator.canShare?.({ files: [this.file] });
   },
   free() { if (this.url) URL.revokeObjectURL(this.url); this.url = null; },
   step(d) { this.at = (this.at + d + this.group.length) % this.group.length; this.show(); },
@@ -99,7 +118,11 @@ const Photos = {
     this.at %= this.group.length; this.show();
   }
 };
-$('addPhotos').onclick = () => pref('photoTip') ? $('photoFile').click() : $('tip').showModal();
+$('addPhotos').onclick = () => { $('retry').hidden = !Photos.pending.length; $('tip').showModal(); };
+$('shoot').onclick = () => { $('tip').close(); $('camera').click(); };
+$('retry').onclick = () => { $('tip').close(); Photos.add(Photos.pending, true); };
+$('camera').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) Photos.add(f, true); };
+$('savePhoto').onclick = () => { if (Photos.file) navigator.share({ files: [Photos.file] }).catch(() => {}); };
 $('pick').onclick = () => { $('tip').close(); $('photoFile').click(); };
 $('closeTip').onclick = () => $('tip').close();
 $('photoFile').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) Photos.add(f); };

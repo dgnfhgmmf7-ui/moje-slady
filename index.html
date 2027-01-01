@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -53,31 +53,31 @@
   </footer>
 </dialog>
 
+<input id="camera" type="file" accept="image/*" capture="environment" hidden>
 <input id="photoFile" type="file" accept="image/*" multiple hidden>
 <dialog id="tip" aria-labelledby="tipTitle">
-  <h2 id="tipTitle">Dodaj zdjęcia z iPhone’a</h2>
-  <ol>
-    <li>Naciśnij przycisk poniżej i wybierz „Biblioteka zdjęć”.</li>
-    <li>W oknie ze zdjęciami naciśnij „Opcje” i włącz położenie.</li>
-    <li>Zaznacz zdjęcia i zatwierdź.</li>
-  </ol>
-  <p>Zdjęcia zostają tylko na tym telefonie. Bez włączonego położenia aplikacja spróbuje dopasować miejsce do godziny na trasie.</p>
-  <button id="pick">Wybierz zdjęcia</button>
+  <h2 id="tipTitle">Dodaj zdjęcia</h2>
+  <button id="retry" hidden>Dodaj ostatnie zdjęcie jeszcze raz</button>
+  <button id="shoot">Zrób zdjęcie</button>
+  <p>Trafi na mapę tam, gdzie teraz stoisz.</p>
+  <button id="pick">Wybierz z galerii</button>
+  <p>W oknie ze zdjęciami naciśnij „Opcje” i włącz położenie. Bez niego aplikacja spróbuje dopasować miejsce do godziny na trasie.</p>
+  <p>Zdjęcia zostają tylko na tym telefonie.</p>
   <button id="closeTip">Anuluj</button>
 </dialog>
 
 <dialog id="viewer" aria-label="Zdjęcie">
   <img id="big" alt="Wybrane zdjęcie">
   <p><b id="when"></b><span id="where"></span></p>
-  <div><button id="prev" aria-label="Poprzednie zdjęcie">‹</button><button id="next" aria-label="Następne zdjęcie">›</button><button id="delPhoto">Usuń z mapy</button><button id="closeViewer">Zamknij</button></div>
+  <div><button id="prev" aria-label="Poprzednie zdjęcie">‹</button><button id="next" aria-label="Następne zdjęcie">›</button><button id="savePhoto">Zapisz w telefonie</button><button id="delPhoto">Usuń z mapy</button><button id="closeViewer">Zamknij</button></div>
 </dialog>
 
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js?v=5"></script>
-<script src="exif.js?v=5"></script>
-<script src="app.js?v=5"></script>
-<script src="photos.js?v=5"></script>
+<script src="track.js?v=6"></script>
+<script src="exif.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="photos.js?v=6"></script>
 </body>
 </html>
