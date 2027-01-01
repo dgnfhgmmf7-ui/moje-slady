@@ -1,0 +1,8 @@
+# Moje ślady
+
+Aplikacja na telefon: nagrywa trasy spacerów i odsłania na mapie miejsca, w których już byłaś.
+
+- Trasy są zapisywane tylko w telefonie, nigdy w tym repozytorium.
+- `app.js` to mapa i nagrywanie, `track.js` zawiera zasady filtrowania punktów GPS.
+- Przy publikacji nowej wersji nie trzeba nic budować: wystarczą te pliki.
+- Mapa: © OpenStreetMap. Biblioteka: Leaflet 1.9.4.

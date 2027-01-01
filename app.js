@@ -1,0 +1,230 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const REVEAL = 35; // m; tyle mapy po obu stronach trasy odsłaniamy
+let walks = [], current = null, watch = null, lock = null, here = null, follow = true, fog = true, msgTimer, lastFix = 0;
+
+/* ---------- zapis w telefonie ---------- */
+let db;
+const openDb = () => new Promise((ok, no) => {
+  const r = indexedDB.open('moje-slady', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('walks', { keyPath: 'id' });
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const run = (mode, fn) => new Promise((ok, no) => {
+  const t = db.transaction('walks', mode), r = fn(t.objectStore('walks'));
+  t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error);
+});
+const save = w => run('readwrite', s => s.put(w)).catch(() => say('Nie udało się zapisać trasy. Sprawdź wolne miejsce w telefonie.'));
+const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+
+/* ---------- mapa ---------- */
+const map = L.map('map', { zoomControl: false }).setView([52.1, 19.4], 6);
+map.attributionControl.setPrefix(false);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+
+const Trails = L.Layer.extend({
+  onAdd(m) {
+    this.c = L.DomUtil.create('canvas', 'leaflet-zoom-hide', m.getPane('overlayPane'));
+    this.c.style.pointerEvents = 'none';
+    m.on('moveend zoomend resize', this.draw, this); this.draw();
+  },
+  draw() {
+    const size = map.getSize(), pad = size.multiplyBy(0.5).round(), full = size.add(pad.multiplyBy(2)), k = Math.min(devicePixelRatio || 1, 2);
+    const c = this.c, g = c.getContext('2d');
+    c.width = full.x * k; c.height = full.y * k; c.style.width = full.x + 'px'; c.style.height = full.y + 'px';
+    L.DomUtil.setPosition(c, map.containerPointToLayerPoint(pad.multiplyBy(-1)));
+    g.scale(k, k); g.lineCap = g.lineJoin = 'round';
+    const mid = map.getCenter(), perPx = 40075016.686 * Math.cos(mid.lat * Math.PI / 180) / (256 * 2 ** map.getZoom());
+    const r = Math.max(REVEAL / perPx, 4), path = new Path2D();
+    for (const w of walks) for (const s of w.segs) {
+      let px = NaN, py = NaN;
+      s.forEach((p, i) => {
+        const q = map.latLngToContainerPoint([p[0], p[1]]), x = q.x + pad.x, y = q.y + pad.y;
+        if (!i) { path.moveTo(x, y); path.lineTo(x + 0.01, y); }
+        else if (Math.abs(x - px) + Math.abs(y - py) < 1.5 && i < s.length - 1) return;
+        else path.lineTo(x, y);
+        px = x; py = y;
+      });
+    }
+    if (fog) {
+      g.fillStyle = 'rgba(29,43,83,.58)'; g.fillRect(0, 0, full.x, full.y);
+      g.globalCompositeOperation = 'destination-out'; g.lineWidth = r * 2; g.stroke(path);
+      g.globalCompositeOperation = 'source-over';
+    }
+    g.strokeStyle = '#e0245e'; g.lineWidth = fog ? 3 : 5; g.stroke(path);
+  }
+});
+const trails = new Trails().addTo(map);
+
+/* Środek widocznej części mapy, czyli tej nad panelem. */
+function center(lat, lng, zoom = Math.max(map.getZoom(), 16)) {
+  const off = $('panel').offsetHeight / 2, p = map.project([lat, lng], zoom).add([0, off]);
+  map.setView(map.unproject(p, zoom), zoom);
+}
+function showHere(lat, lng) {
+  if (here) here.setLatLng([lat, lng]);
+  else here = L.marker([lat, lng], { icon: L.divIcon({ className: 'me', iconSize: [20, 20] }), interactive: false, keyboard: false }).addTo(map);
+}
+map.on('dragstart', () => { follow = false; });
+
+/* ---------- teksty ---------- */
+const metres = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toLocaleString('pl', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
+const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), two = n => String(n).padStart(2, '0'); return (h ? h + ':' + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + two(s % 60); };
+const plural = n => n === 1 ? 'spacer' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'spacery' : 'spacerów';
+function say(text, stay) { clearTimeout(msgTimer); $('msg').textContent = text; $('msg').hidden = !text; if (text && !stay) msgTimer = setTimeout(() => say(''), 6000); }
+const elapsed = () => current.before + Date.now() - current.since;
+
+function refresh() {
+  const on = !!current;
+  $('rec').classList.toggle('on', on);
+  $('rec').lastElementChild.textContent = on ? 'Zatrzymaj' : 'Nagrywaj';
+  $('pocket').hidden = !on;
+  const m = on ? Track.length(current.walk) : walks.reduce((a, w) => a + Track.length(w), 0);
+  $('km').textContent = $('darkKm').textContent = metres(m);
+  $('kmLabel').textContent = on ? 'ten spacer' : 'łącznie';
+  $('time').textContent = on ? clock(elapsed()) : walks.length;
+  $('timeLabel').textContent = on ? 'czas' : plural(walks.length);
+}
+
+/* ---------- nagrywanie ---------- */
+async function keepAwake() {
+  if (!current || lock || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+  try {
+    lock = await navigator.wakeLock.request('screen');
+    lock.addEventListener('release', () => { lock = null; });
+    if (!current) lock.release();
+  } catch { lock = null; }
+}
+function listen() {
+  if (watch !== null) navigator.geolocation.clearWatch(watch);
+  watch = navigator.geolocation.watchPosition(onFix, onFail, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+}
+function onFix(pos) {
+  if (!current) return;
+  const { latitude: a, longitude: b, accuracy } = pos.coords;
+  lastFix = Date.now(); showHere(a, b);
+  if (accuracy > Track.MAX_ACCURACY) say('Słaby sygnał GPS. Zapisuję dalej, gdy się poprawi.');
+  else if (!$('msg').hidden && /GPS/.test($('msg').textContent)) say('');
+  if (Track.add(current.walk, a, b, accuracy, pos.timestamp)) {
+    if (!walks.includes(current.walk)) walks.push(current.walk);
+    save(current.walk); trails.draw(); refresh();
+  }
+  if (follow && document.visibilityState === 'visible') center(a, b);
+}
+function onFail(e) {
+  if (e.code === 1) { stop(); say('Brak zgody na lokalizację. Włącz ją w Ustawieniach iPhone\'a: Prywatność i ochrona, Usługi lokalizacji, Witryny Safari.', true); }
+  else say('Szukam sygnału GPS. Najlepiej działa na zewnątrz.', true);
+}
+function start() {
+  if (!navigator.geolocation) return say('Ten telefon nie udostępnia lokalizacji.');
+  const now = Date.now(), last = walks.reduce((a, w) => !a || w.end > a.end ? w : a, null);
+  let walk, before = 0;
+  if (last && now - last.end < Track.RESUME) { walk = last; walk.segs.push([]); before = walk.time || 0; }
+  else walk = { id: 'w' + now + Math.random().toString(36).slice(2, 6), start: now, end: now, time: 0, segs: [[]] };
+  current = { walk, before, since: now };
+  follow = true; lastFix = now; pref('recording', '1');
+  say('Szukam sygnału GPS…', true);
+  listen(); keepAwake(); refresh();
+  navigator.storage?.persist?.().catch(() => {});
+}
+function stop() {
+  if (!current) return;
+  navigator.geolocation.clearWatch(watch); watch = null;
+  const w = current.walk; w.time = elapsed(); w.segs = w.segs.filter(s => s.length);
+  current = null; pref('recording', null); lock?.release(); $('dark').hidden = true; say('');
+  if (w.segs.length) save(w);
+  trails.draw(); refresh();
+}
+$('rec').onclick = () => current ? stop() : start();
+setInterval(() => {
+  if (!current) return;
+  current.walk.time = elapsed();
+  $('time').textContent = clock(elapsed());
+}, 1000);
+
+/* iPhone wstrzymuje stronę po zablokowaniu ekranu, więc po powrocie mówimy o tym wprost. */
+document.addEventListener('visibilitychange', () => {
+  if (!current) return;
+  if (document.visibilityState === 'visible') {
+    const gap = Date.now() - lastFix;
+    listen(); keepAwake();
+    if (gap > Track.GAP) say('Ekran był wyłączony, więc ten fragment trasy mógł się nie nagrać.');
+  } else { current.walk.time = elapsed(); if (walks.includes(current.walk)) save(current.walk); }
+});
+
+/* ---------- ciemny ekran do kieszeni ---------- */
+let holdTimer;
+$('pocket').onclick = () => { $('dark').hidden = false; };
+$('dark').addEventListener('pointerdown', () => { clearTimeout(holdTimer); holdTimer = setTimeout(() => { $('dark').hidden = true; }, 2000); });
+for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('dark').addEventListener(e, () => clearTimeout(holdTimer));
+$('dark').addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- przyciski mapy ---------- */
+$('locate').onclick = () => {
+  follow = true;
+  navigator.geolocation?.getCurrentPosition(p => { showHere(p.coords.latitude, p.coords.longitude); center(p.coords.latitude, p.coords.longitude); }, onFail, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+};
+const setFog = v => { fog = v; $('fogBtn').setAttribute('aria-pressed', v); pref('fog', v ? '1' : '0'); trails.draw(); };
+$('fogBtn').onclick = () => { setFog(!fog); say(fog ? 'Nieodwiedzone miejsca są przyciemnione.' : 'Widać całą mapę i Twoje trasy.'); };
+function fit(list) {
+  const b = L.latLngBounds(list.flatMap(w => w.segs.flat().map(p => [p[0], p[1]])));
+  if (b.isValid()) map.fitBounds(b, { paddingTopLeft: [30, 70], paddingBottomRight: [30, $('panel').offsetHeight + 30], maxZoom: 17 });
+}
+
+/* ---------- lista i kopia ---------- */
+function drawList() {
+  const ul = $('walks'); ul.textContent = '';
+  if (!walks.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nie masz jeszcze żadnych spacerów. Wyjdź na zewnątrz i naciśnij Nagrywaj.'; return ul.append(li); }
+  for (const w of [...walks].sort((a, b) => b.start - a.start)) {
+    const li = document.createElement('li'), show = document.createElement('button'), info = document.createElement('small');
+    show.className = 'show'; show.textContent = new Date(w.start).toLocaleDateString('pl', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    info.textContent = new Date(w.start).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' }) + ', ' + metres(Track.length(w)) + (w.time ? ', ' + clock(w.time) : '');
+    show.append(info); show.onclick = () => { $('list').close(); follow = false; fit([w]); };
+    li.append(show);
+    if (w !== current?.walk) {
+      const del = document.createElement('button'); del.className = 'del'; del.textContent = 'Usuń';
+      del.onclick = async () => {
+        if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Na pewno?'; return setTimeout(() => { del.classList.remove('sure'); del.textContent = 'Usuń'; }, 3000); }
+        try { await run('readwrite', s => s.delete(w.id)); } catch { return say('Nie udało się usunąć spaceru.'); }
+        walks = walks.filter(x => x !== w); trails.draw(); refresh(); drawList();
+      };
+      li.append(del);
+    }
+    ul.append(li);
+  }
+}
+$('openList').onclick = () => { drawList(); $('list').showModal(); };
+$('closeList').onclick = () => $('list').close();
+$('export').onclick = async () => {
+  const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const file = new File([JSON.stringify({ app: 'moje-slady', walks })], `moje-slady-${day}.json`, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+$('import').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('list').close();
+  try {
+    const list = JSON.parse(await f.text()).walks;
+    if (!Array.isArray(list) || !list.every(w => Track.valid(w))) throw 0;
+    const fresh = list.filter(w => !walks.some(x => x.id === w.id));
+    await run('readwrite', s => { let r = s.count(); for (const w of fresh) r = s.put(w); return r; });
+    walks.push(...fresh); trails.draw(); refresh(); fit(walks);
+    say(fresh.length ? `Wczytano z kopii: ${fresh.length} ${plural(fresh.length)}.` : 'Wszystkie spacery z tej kopii już tu są.');
+  } catch { say('To nie wygląda na kopię z tej aplikacji.'); }
+};
+
+/* ---------- start ---------- */
+(async () => {
+  fog = pref('fog') !== '0'; $('fogBtn').setAttribute('aria-pressed', fog);
+  $('rec').disabled = true;
+  try { db = await openDb(); walks = await run('readonly', s => s.getAll()); }
+  catch { say('Przeglądarka nie pozwala zapisywać tras. Wyłącz tryb prywatny.', true); return; }
+  $('rec').disabled = false;
+  trails.draw(); refresh(); fit(walks);
+  if (pref('recording')) { start(); say('Wznawiam przerwane nagrywanie.'); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

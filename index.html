@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moje ślady</title>
+<meta name="description" content="Nagrywa trasy spacerów i odsłania na mapie miejsca, w których już byłaś.">
+<meta name="theme-color" content="#1d2b53">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moje ślady">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
+
+<div id="tools">
+  <button id="locate" aria-label="Pokaż, gdzie jestem"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+  <button id="fogBtn" aria-label="Zasłaniaj nieodwiedzone miejsca" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div>
+
+<p id="msg" role="status" hidden></p>
+
+<section id="panel">
+  <div id="stats">
+    <div><b id="km">0 m</b><span id="kmLabel">łącznie</span></div>
+    <div><b id="time">0</b><span id="timeLabel">spacerów</span></div>
+  </div>
+  <button id="rec"><i></i><span>Nagrywaj</span></button>
+  <div id="row">
+    <button id="openList">Moje spacery</button>
+    <button id="pocket" hidden>Do kieszeni</button>
+  </div>
+</section>
+
+<dialog id="list" aria-labelledby="listTitle">
+  <header><h2 id="listTitle">Moje spacery</h2><button id="closeList">Gotowe</button></header>
+  <ul id="walks"></ul>
+  <footer>
+    <p>Trasy są zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię.</p>
+    <button id="export">Zapisz kopię</button>
+    <button id="import">Wczytaj kopię</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </footer>
+</dialog>
+
+<div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
+
+<script src="leaflet.js"></script>
+<script src="track.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
