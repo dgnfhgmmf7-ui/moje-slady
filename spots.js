@@ -102,7 +102,7 @@ const Spots = {
   /* ---------- lista ---------- */
   rows() {
     const ul = $('spotsList'); ul.textContent = '';
-    if (!this.list.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nie masz jeszcze żadnych miejsc. Dotknij miejsca na mapie albo naciśnij znacznik z plusem.'; return ul.append(li); }
+    if (!this.list.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nie masz jeszcze żadnych miejsc. Dotknij miejsca na mapie albo przytrzymaj palec w dowolnym punkcie.'; return ul.append(li); }
     for (const p of [...this.list].sort((a, b) => b.t - a.t)) {
       const li = document.createElement('li'), b = document.createElement('button'), i = document.createElement('small'), dot = document.createElement('i');
       dot.dataset.type = p.type; dot.append(this.icon(p.type)); b.className = 'show'; b.textContent = this.title(p);
@@ -125,7 +125,6 @@ $('placeHere').onclick = () => Spots.here();
 $('placeOk').onclick = () => Spots.confirm();
 $('placeNo').onclick = () => { const p = Spots.moving; Spots.endPlace(); if (p) Spots.open(p); };
 map.on('click', e => { if (document.body.classList.contains('placing')) center(e.latlng.lat, e.latlng.lng, map.getZoom()); });
-map.on('contextmenu', e => { if (!document.body.classList.contains('placing')) Spots.place(null, e.latlng); });
 for (const id of ['spotName', 'spotNote']) $(id).addEventListener('input', () => { clearTimeout(Spots.timer); Spots.timer = setTimeout(() => Spots.flush(), 400); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Spots.flush(); });
 $('spot').addEventListener('close', () => { Spots.flush(); Spots.now = null; Spots.draw(); });

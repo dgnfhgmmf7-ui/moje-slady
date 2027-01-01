@@ -1,7 +1,8 @@
 'use strict';
-/* Dotknięcie miejsca na mapie: pokazuje jego nazwę i pozwala skreślić je czerwonym krzyżykiem albo zapisać. */
+/* Dotknięcie miejsca na mapie pokazuje jego nazwę i pozwala je skreślić albo zapisać.
+   Przytrzymanie palca oznacza dokładnie ten punkt, bez szukania nazwy i bez wysyłania czegokolwiek. */
 const Tap = {
-  job: 0, at: null, timer: null,
+  job: 0, at: null, timer: null, pin: null, down: false,
   MIN_ZOOM: 16, // dalej nie widać pojedynczych miejsc
 
   press(latlng) {
@@ -15,6 +16,18 @@ const Tap = {
     if (pref('taps') === '1') return this.find();
     this.fill(Places.el('b', 'Co tu jest?', 'name'), Places.button('Sprawdź to miejsce', () => { pref('taps', '1'); this.find(); }, 'main'),
       Places.el('small', 'Aby znaleźć nazwę, aplikacja wysyła położenie dotkniętego punktu do serwisów OpenStreetMap i Wikipedia. Potem będzie to robić od razu po dotknięciu miejsca na mapie.'), this.cancel());
+  },
+  hold(latlng) {
+    clearTimeout(this.timer);
+    if (document.body.classList.contains('placing') || document.querySelector('dialog[open]')) return;
+    const q = latlng.wrap(); this.at = { lat: q.lat, lng: q.lng, exact: true }; follow = false;
+    this.fill(Places.el('b', 'Oznacz ten punkt', 'name'), Places.button('Nie chcę tu iść', () => this.mark(null, 'no'), 'no'),
+      Places.button('Byłam tu', () => this.mark(null, 'been')), Places.button('Ważne dla mnie', () => this.mark(null, 'star')),
+      Places.button('Popraw położenie', () => { $('tap').close(); Spots.place(null, this.at); }), this.cancel());
+    $('tap').showModal();
+    /* Znacznik pokazuje wybrany punkt, a mapa odsuwa się, jeśli zasłoniłaby go karta. */
+    this.pin = L.marker([q.lat, q.lng], { icon: L.divIcon({ className: 'pin', iconSize: [22, 22] }), interactive: false }).addTo(map);
+    map.panInside(this.pin.getLatLng(), { paddingTopLeft: [40, 90], paddingBottomRight: [80, $('tap').offsetHeight + 40] });
   },
   fill(...nodes) { $('tapBody').replaceChildren(...nodes); },
   cancel: () => Places.button('Zamknij', () => $('tap').close()),
@@ -59,6 +72,9 @@ const Tap = {
   }
 };
 map.on('click', e => Tap.press(e.latlng));
-map.on('dblclick zoomstart dragstart contextmenu', () => clearTimeout(Tap.timer));
-$('tap').addEventListener('close', () => { Tap.job++; });
-$('tap').addEventListener('click', e => { if (e.target === $('tap')) $('tap').close(); });
+map.on('contextmenu', e => Tap.hold(e.latlng));
+map.on('dblclick zoomstart dragstart', () => clearTimeout(Tap.timer));
+$('tap').addEventListener('close', () => { Tap.job++; Tap.pin?.remove(); Tap.pin = null; });
+/* Puszczenie palca po przytrzymaniu nie może zamknąć karty, więc zamyka ją tylko nowe dotknięcie obok. */
+$('tap').addEventListener('pointerdown', e => { Tap.down = e.target === $('tap'); });
+$('tap').addEventListener('click', e => { if (e.target === $('tap') && Tap.down) $('tap').close(); Tap.down = false; });

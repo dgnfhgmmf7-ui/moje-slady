@@ -19,7 +19,9 @@ const save = w => run('readwrite', s => s.put(w)).catch(() => say('Nie udało si
 const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 
 /* ---------- mapa ---------- */
-const map = L.map('map', { zoomControl: false }).setView([52.1, 19.4], 6);
+/* Leaflet sam włącza przytrzymanie palca tylko wtedy, gdy rozpozna Safari, a aplikacja z ikony się tak nie przedstawia. */
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+const map = L.map('map', { zoomControl: false, ...(iOS && { tapHold: true }) }).setView([52.1, 19.4], 6);
 map.attributionControl.setPrefix(false);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

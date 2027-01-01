@@ -163,3 +163,5 @@ h2{margin:0;font-size:20px}
 .sheet li button{width:100%;text-align:left;padding:8px 12px;margin-bottom:6px;overflow-wrap:anywhere}
 .sheet>:last-child{margin-bottom:0}
 #spotBody,#tapBody,#tap,#spot{outline:none}
+#map{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pin{border-radius:50%;background:#d3141d55;border:3px solid #d3141d;box-shadow:0 0 0 2px #fff}
