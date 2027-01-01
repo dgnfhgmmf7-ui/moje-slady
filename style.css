@@ -63,11 +63,28 @@ h2{margin:0;font-size:20px}
 #tip p{margin:6px 0 12px}
 #viewer{width:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;background:#0d1326;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
 #viewer[open]{display:flex;flex-direction:column;gap:12px}
-#big{flex:1;min-height:0;width:100%;object-fit:contain}
-#viewer p{margin:0;text-align:center}
-#viewer span{display:block;color:#b9c2d8;font-size:15px}
-#viewer div{display:flex;flex-wrap:wrap;gap:10px}
+#big{flex:0 1 38dvh;min-height:0;height:38dvh;width:100%;object-fit:contain}
+#viewer>p{margin:0;text-align:center}
+#viewer #where{display:block;color:#b9c2d8;font-size:15px}
+#viewer>div{display:flex;flex-wrap:wrap;gap:10px}
 #viewer #savePhoto{flex:1 0 calc(100% - 124px)}
-#viewer button{background:#26304d;color:#fff;flex:1}
+#viewer>div button{background:#26304d;color:#fff;flex:1}
 #viewer #prev,#viewer #next{flex:0 0 52px;font-size:24px}
-#viewer .sure{background:#b3153f}
+#viewer>div .sure{background:#b3153f}
+#info{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--paper);color:var(--ink);border-radius:18px;padding:14px 16px;line-height:1.45}
+#info>*{display:block;margin:0 0 10px}
+#info>:last-child{margin-bottom:0}
+#info small{display:block;font-weight:400;color:var(--soft);font-size:14px;line-height:1.35}
+#info .name{font-size:20px;line-height:1.2;margin-bottom:2px}
+#info>button{width:100%}
+#info .main{background:var(--ink);color:#fff}
+#info label{display:flex;align-items:center;gap:10px;min-height:44px}
+#info input[type=checkbox]{width:22px;height:22px;margin:0;flex:none;accent-color:var(--ink)}
+#info ul{list-style:none;padding:0}
+#info li button{width:100%;text-align:left;padding:8px 12px;margin-bottom:6px;overflow-wrap:anywhere}
+#info form{display:flex;gap:8px}
+#sign{flex:1;min-width:0;min-height:44px;font:inherit;color:inherit;background:#fff;border:1px solid #aab3c7;border-radius:14px;padding:0 12px}
+#info dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+#info dt{color:var(--soft)}
+#info dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+#info a{color:#1b5fc4}

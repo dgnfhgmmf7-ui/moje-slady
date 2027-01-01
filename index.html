@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -46,7 +46,7 @@
   <div id="sums"></div>
   <ul id="walks"></ul>
   <footer>
-    <p>Wszystko jest zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię. Ze zdjęć trafiają do niej miejsca i miniaturki.</p>
+    <p>Trasy i zdjęcia są zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię. Ze zdjęć trafiają do niej miejsca i miniaturki.</p>
     <button id="export">Zapisz kopię</button>
     <button id="import">Wczytaj kopię</button>
     <input id="file" type="file" accept=".json,application/json" hidden>
@@ -62,22 +62,24 @@
   <p>Trafi na mapę tam, gdzie teraz stoisz.</p>
   <button id="pick">Wybierz z galerii</button>
   <p>W oknie ze zdjęciami naciśnij „Opcje” i włącz położenie. Bez niego aplikacja spróbuje dopasować miejsce do godziny na trasie.</p>
-  <p>Zdjęcia zostają tylko na tym telefonie.</p>
+  <p>Zdjęcia zostają tylko na tym telefonie. Gdy sprawdzasz, co to za miejsce, wysyłane jest samo położenie.</p>
   <button id="closeTip">Anuluj</button>
 </dialog>
 
 <dialog id="viewer" aria-label="Zdjęcie">
   <img id="big" alt="Wybrane zdjęcie">
   <p><b id="when"></b><span id="where"></span></p>
+  <section id="info" aria-live="polite"></section>
   <div><button id="prev" aria-label="Poprzednie zdjęcie">‹</button><button id="next" aria-label="Następne zdjęcie">›</button><button id="savePhoto">Zapisz w telefonie</button><button id="delPhoto">Usuń z mapy</button><button id="closeViewer">Zamknij</button></div>
 </dialog>
 
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js?v=6"></script>
-<script src="exif.js?v=6"></script>
-<script src="app.js?v=6"></script>
-<script src="photos.js?v=6"></script>
+<script src="track.js?v=7"></script>
+<script src="exif.js?v=7"></script>
+<script src="app.js?v=7"></script>
+<script src="places.js?v=7"></script>
+<script src="photos.js?v=7"></script>
 </body>
 </html>

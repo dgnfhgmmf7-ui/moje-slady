@@ -4,7 +4,7 @@ const Photos = {
   list: [], shown: true, markers: L.layerGroup(), group: [], at: 0, url: null, file: null, pending: [],
 
   valid: p => !!p && typeof p.id === 'string' && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lng) && Math.abs(p.lng) <= 180 &&
-    (p.t === null || Number.isFinite(p.t)) && typeof p.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.thumb),
+    (p.t === null || Number.isFinite(p.t)) && typeof p.thumb === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.thumb) && (p.place === undefined || Places.valid(p.place)),
 
   async load() {
     this.list = await run('readonly', s => s.getAll(), 'photos');
@@ -57,7 +57,7 @@ const Photos = {
   },
 
   async add(files, shot = false) {
-    let exact = 0, near = 0, lost = 0, bad = 0, full = false; const added = [], kept = [];
+    let exact = 0, near = 0, lost = 0, bad = 0, full = false, shotNow = null; const added = [], kept = [];
     for (const [i, f] of files.entries()) {
       say(`Dodaję zdjęcie ${i + 1} z ${files.length}…`, true);
       try {
@@ -69,6 +69,8 @@ const Photos = {
         const s = await this.shrink(f), id = `p${x.t ?? 's' + f.size}-${x.sub}-${s.W}x${s.H}`, old = this.list.find(p => p.id === id);
         const p = { id, lat: place[0], lng: place[1], t: x.t, exact: x.lat !== null || !!spot && spot[2] <= 50, thumb: s.thumb };
         if (spot) p.here = true;
+        if (old?.place) p.place = old.place;
+        if (taken) shotNow = p;
         if (old?.exact && !p.exact) { p.lat = old.lat; p.lng = old.lng; p.exact = true; }
         try {
           await run('readwrite', st => st.put(taken ? { id, buf: raw, type: f.type || 'image/jpeg' } : { id, buf: s.buf }), 'images');
@@ -87,6 +89,8 @@ const Photos = {
     if (bad) out.push(`Nie udało się otworzyć: ${bad}.`);
     if (full) out.push('Brakuje miejsca w telefonie, więc część zdjęć nie została dodana.');
     say(out.join(' '), !!(lost || bad || full || kept.length));
+    /* Po zrobieniu zdjęcia od razu je otwieramy i, jeśli się na to zgodziłaś, sprawdzamy miejsce. */
+    if (shotNow && added.length === 1 && !document.querySelector('dialog[open]')) { this.open([shotNow]); if (Places.auto()) Places.find(shotNow); }
     navigator.storage?.persist?.().catch(() => {});
   },
 
@@ -99,6 +103,7 @@ const Photos = {
     $('delPhoto').classList.remove('sure'); $('delPhoto').textContent = 'Usuń z mapy';
     $('when').textContent = p.t ? new Date(p.t).toLocaleString('pl', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Nieznana data';
     $('where').textContent = (p.here ? (p.exact ? 'Miejsce, w którym stałaś' : 'Miejsce przybliżone') : p.exact ? 'Miejsce zapisane w zdjęciu' : 'Miejsce przybliżone, według trasy') + (this.group.length > 1 ? `, ${this.at + 1} z ${this.group.length}` : '');
+    Places.show(p);
     img.src = p.thumb; this.file = null; $('savePhoto').hidden = true;
     const big = await run('readonly', s => s.get(p.id), 'images').catch(() => null);
     if (this.group[this.at] !== p || !$('viewer').open) return;
@@ -128,7 +133,7 @@ $('closeTip').onclick = () => $('tip').close();
 $('photoFile').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) Photos.add(f); };
 $('photoBtn').onclick = () => { Photos.shown = !Photos.shown; pref('photos', Photos.shown ? '1' : '0'); Photos.draw(); say(Photos.shown ? 'Zdjęcia są widoczne.' : 'Zdjęcia są ukryte.'); };
 $('closeViewer').onclick = () => $('viewer').close();
-$('viewer').addEventListener('close', () => { Photos.free(); $('big').removeAttribute('src'); });
+$('viewer').addEventListener('close', () => { Places.job++; Photos.free(); $('big').removeAttribute('src'); });
 $('prev').onclick = () => Photos.step(-1);
 $('next').onclick = () => Photos.step(1);
 $('delPhoto').onclick = () => Photos.remove();
