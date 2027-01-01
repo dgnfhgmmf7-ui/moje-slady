@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const REVEAL = 35; // m; tyle mapy po obu stronach trasy odsłaniamy
-let walks = [], current = null, watch = null, lock = null, here = null, follow = true, fog = true, msgTimer, lastFix = 0;
+let walks = [], current = null, watch = null, lock = null, here = null, mode = 'walk', follow = true, fog = true, msgTimer, lastFix = 0;
 
 /* ---------- zapis w telefonie ---------- */
 let db;
@@ -37,8 +37,10 @@ const Trails = L.Layer.extend({
     L.DomUtil.setPosition(c, map.containerPointToLayerPoint(pad.multiplyBy(-1)));
     g.scale(k, k); g.lineCap = g.lineJoin = 'round';
     const mid = map.getCenter(), perPx = 40075016.686 * Math.cos(mid.lat * Math.PI / 180) / (256 * 2 ** map.getZoom());
-    const r = Math.max(REVEAL / perPx, 4), path = new Path2D();
+    const r = Math.max(REVEAL / perPx, 4), paths = {};
+    for (const id in Track.MODES) paths[id] = new Path2D();
     for (const w of walks) for (const s of w.segs) {
+      const path = paths[Track.modeOf(w)];
       let px = NaN, py = NaN;
       s.forEach((p, i) => {
         const q = map.latLngToContainerPoint([p[0], p[1]]), x = q.x + pad.x, y = q.y + pad.y;
@@ -50,10 +52,16 @@ const Trails = L.Layer.extend({
     }
     if (fog) {
       g.fillStyle = 'rgba(29,43,83,.58)'; g.fillRect(0, 0, full.x, full.y);
-      g.globalCompositeOperation = 'destination-out'; g.lineWidth = r * 2; g.stroke(path);
+      g.globalCompositeOperation = 'destination-out'; g.lineWidth = r * 2;
+      for (const id in paths) if (Track.MODES[id].reveal) g.stroke(paths[id]);
       g.globalCompositeOperation = 'source-over';
     }
-    g.strokeStyle = '#e0245e'; g.lineWidth = fog ? 3 : 5; g.stroke(path);
+    // Pieszo na wierzchu. Biała obwódka oddziela kolory od mapy, a metro jest przerywane, bo jedzie pod ziemią.
+    for (const id of Object.keys(paths).reverse()) {
+      g.strokeStyle = '#fff'; g.lineWidth = 7; g.stroke(paths[id]);
+      g.setLineDash(id === 'metro' ? [9, 7] : []);
+      g.strokeStyle = Track.MODES[id].color; g.lineWidth = 4; g.stroke(paths[id]); g.setLineDash([]);
+    }
   }
 });
 const trails = new Trails().addTo(map);
@@ -72,7 +80,7 @@ map.on('dragstart', () => { follow = false; });
 /* ---------- teksty ---------- */
 const metres = m => m < 1000 ? Math.round(m) + ' m' : (m / 1000).toLocaleString('pl', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
 const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), two = n => String(n).padStart(2, '0'); return (h ? h + ':' + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)) + ':' + two(s % 60); };
-const plural = n => n === 1 ? 'spacer' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'spacery' : 'spacerów';
+const plural = n => n === 1 ? 'trasa' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'trasy' : 'tras';
 function say(text, stay) { clearTimeout(msgTimer); $('msg').textContent = text; $('msg').hidden = !text; if (text && !stay) msgTimer = setTimeout(() => say(''), 6000); }
 const elapsed = () => current.before + Date.now() - current.since;
 
@@ -81,21 +89,25 @@ function refresh() {
   $('rec').classList.toggle('on', on);
   $('rec').lastElementChild.textContent = on ? 'Zatrzymaj' : 'Nagrywaj';
   $('pocket').hidden = !on;
+  for (const b of $('modes').children) b.setAttribute('aria-checked', b.dataset.mode === mode);
   const m = on ? Track.length(current.walk) : walks.reduce((a, w) => a + Track.length(w), 0);
   $('km').textContent = $('darkKm').textContent = metres(m);
-  $('kmLabel').textContent = on ? 'ten spacer' : 'łącznie';
+  $('kmLabel').textContent = on ? 'ta trasa' : 'łącznie';
   $('time').textContent = on ? clock(elapsed()) : walks.length;
   $('timeLabel').textContent = on ? 'czas' : plural(walks.length);
 }
 
 /* ---------- nagrywanie ---------- */
 async function keepAwake() {
-  if (!current || lock || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+  if (!current || lock || document.visibilityState !== 'visible') return;
   try {
     lock = await navigator.wakeLock.request('screen');
     lock.addEventListener('release', () => { lock = null; });
     if (!current) lock.release();
-  } catch { lock = null; }
+  } catch {
+    lock = null;
+    if (current && document.visibilityState === 'visible') say('Ekran może sam zgasnąć i przerwać nagrywanie. Wyłącz tryb niskiego zużycia energii i nie blokuj telefonu.');
+  }
 }
 function listen() {
   if (watch !== null) navigator.geolocation.clearWatch(watch);
@@ -105,7 +117,7 @@ function onFix(pos) {
   if (!current) return;
   const { latitude: a, longitude: b, accuracy } = pos.coords;
   lastFix = Date.now(); showHere(a, b);
-  if (accuracy > Track.MAX_ACCURACY) say('Słaby sygnał GPS. Zapisuję dalej, gdy się poprawi.');
+  if (accuracy > Track.MODES[mode].accuracy) say('Słaby sygnał GPS. Zapisuję dalej, gdy się poprawi.');
   else if (!$('msg').hidden && /GPS/.test($('msg').textContent)) say('');
   if (Track.add(current.walk, a, b, accuracy, pos.timestamp)) {
     if (!walks.includes(current.walk)) walks.push(current.walk);
@@ -115,14 +127,14 @@ function onFix(pos) {
 }
 function onFail(e) {
   if (e.code === 1) { stop(); say('Brak zgody na lokalizację. Włącz ją w Ustawieniach iPhone\'a: Prywatność i ochrona, Usługi lokalizacji, Witryny Safari.', true); }
-  else say('Szukam sygnału GPS. Najlepiej działa na zewnątrz.', true);
+  else say(mode === 'metro' ? 'Brak GPS pod ziemią. Połączę trasę, gdy sygnał wróci.' : 'Szukam sygnału GPS. Najlepiej działa na zewnątrz.', true);
 }
 function start() {
   if (!navigator.geolocation) return say('Ten telefon nie udostępnia lokalizacji.');
   const now = Date.now(), last = walks.reduce((a, w) => !a || w.end > a.end ? w : a, null);
   let walk, before = 0;
-  if (last && now - last.end < Track.RESUME) { walk = last; walk.segs.push([]); before = walk.time || 0; }
-  else walk = { id: 'w' + now + Math.random().toString(36).slice(2, 6), start: now, end: now, time: 0, segs: [[]] };
+  if (last && Track.modeOf(last) === mode && now - last.end < Track.RESUME) { walk = last; walk.segs.push([]); before = walk.time || 0; }
+  else walk = { id: 'w' + now + Math.random().toString(36).slice(2, 6), mode, start: now, end: now, time: 0, segs: [[]] };
   current = { walk, before, since: now };
   follow = true; lastFix = now; pref('recording', '1');
   say('Szukam sygnału GPS…', true);
@@ -138,6 +150,20 @@ function stop() {
   trails.draw(); refresh();
 }
 $('rec').onclick = () => current ? stop() : start();
+
+/* Zmiana środka transportu w trakcie nagrywania kończy jedną trasę i od razu zaczyna następną. */
+function setMode(id) {
+  if (id === mode) return;
+  const on = !!current;
+  if (on) stop();
+  mode = id; pref('mode', id);
+  if (on) start(); else refresh();
+}
+for (const [id, m] of Object.entries(Track.MODES)) {
+  const b = document.createElement('button');
+  b.dataset.mode = id; b.textContent = m.name; b.style.setProperty('--c', m.color); b.setAttribute('role', 'radio');
+  b.onclick = () => setMode(id); $('modes').append(b);
+}
 setInterval(() => {
   if (!current) return;
   current.walk.time = elapsed();
@@ -175,19 +201,25 @@ function fit(list) {
 
 /* ---------- lista i kopia ---------- */
 function drawList() {
-  const ul = $('walks'); ul.textContent = '';
-  if (!walks.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nie masz jeszcze żadnych spacerów. Wyjdź na zewnątrz i naciśnij Nagrywaj.'; return ul.append(li); }
+  const ul = $('walks'); ul.textContent = ''; $('sums').textContent = '';
+  for (const [id, m] of Object.entries(Track.MODES)) {
+    const own = walks.filter(w => Track.modeOf(w) === id); if (!own.length) continue;
+    const s = document.createElement('span'); s.dataset.mode = id; s.style.setProperty('--c', m.color);
+    s.textContent = m.name + ' ' + metres(own.reduce((a, w) => a + Track.length(w), 0)); $('sums').append(s);
+  }
+  if (!walks.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nie masz jeszcze żadnych tras. Wyjdź na zewnątrz i naciśnij Nagrywaj.'; return ul.append(li); }
   for (const w of [...walks].sort((a, b) => b.start - a.start)) {
     const li = document.createElement('li'), show = document.createElement('button'), info = document.createElement('small');
     show.className = 'show'; show.textContent = new Date(w.start).toLocaleDateString('pl', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    info.textContent = new Date(w.start).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' }) + ', ' + metres(Track.length(w)) + (w.time ? ', ' + clock(w.time) : '');
+    const m = Track.modeOf(w); show.dataset.mode = m; show.style.setProperty('--c', Track.MODES[m].color);
+    info.textContent = Track.MODES[m].name + ', ' + new Date(w.start).toLocaleTimeString('pl', { hour: '2-digit', minute: '2-digit' }) + ', ' + metres(Track.length(w)) + (w.time ? ', ' + clock(w.time) : '');
     show.append(info); show.onclick = () => { $('list').close(); follow = false; fit([w]); };
     li.append(show);
     if (w !== current?.walk) {
       const del = document.createElement('button'); del.className = 'del'; del.textContent = 'Usuń';
       del.onclick = async () => {
         if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = 'Na pewno?'; return setTimeout(() => { del.classList.remove('sure'); del.textContent = 'Usuń'; }, 3000); }
-        try { await run('readwrite', s => s.delete(w.id)); } catch { return say('Nie udało się usunąć spaceru.'); }
+        try { await run('readwrite', s => s.delete(w.id)); } catch { return say('Nie udało się usunąć trasy.'); }
         walks = walks.filter(x => x !== w); trails.draw(); refresh(); drawList();
       };
       li.append(del);
@@ -213,12 +245,13 @@ $('file').onchange = async e => {
     const fresh = list.filter(w => !walks.some(x => x.id === w.id));
     await run('readwrite', s => { let r = s.count(); for (const w of fresh) r = s.put(w); return r; });
     walks.push(...fresh); trails.draw(); refresh(); fit(walks);
-    say(fresh.length ? `Wczytano z kopii: ${fresh.length} ${plural(fresh.length)}.` : 'Wszystkie spacery z tej kopii już tu są.');
+    say(fresh.length ? `Wczytano z kopii: ${fresh.length} ${plural(fresh.length)}.` : 'Wszystkie trasy z tej kopii już tu są.');
   } catch { say('To nie wygląda na kopię z tej aplikacji.'); }
 };
 
 /* ---------- start ---------- */
 (async () => {
+  if (Object.hasOwn(Track.MODES, pref('mode') || '')) mode = pref('mode');
   fog = pref('fog') !== '0'; $('fogBtn').setAttribute('aria-pressed', fog);
   $('rec').disabled = true;
   try { db = await openDb(); walks = await run('readonly', s => s.getAll()); }

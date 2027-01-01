@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Moje ślady</title>
-<meta name="description" content="Nagrywa trasy spacerów i odsłania na mapie miejsca, w których już byłaś.">
+<meta name="description" content="Nagrywa spacery i przejazdy i odsłania na mapie miejsca, w których już byłaś.">
 <meta name="theme-color" content="#1d2b53">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -28,17 +28,19 @@
 <section id="panel">
   <div id="stats">
     <div><b id="km">0 m</b><span id="kmLabel">łącznie</span></div>
-    <div><b id="time">0</b><span id="timeLabel">spacerów</span></div>
+    <div><b id="time">0</b><span id="timeLabel">tras</span></div>
   </div>
+  <div id="modes" role="radiogroup" aria-label="Jak się poruszasz"></div>
   <button id="rec"><i></i><span>Nagrywaj</span></button>
   <div id="row">
-    <button id="openList">Moje spacery</button>
+    <button id="openList">Moje trasy</button>
     <button id="pocket" hidden>Do kieszeni</button>
   </div>
 </section>
 
 <dialog id="list" aria-labelledby="listTitle">
-  <header><h2 id="listTitle">Moje spacery</h2><button id="closeList">Gotowe</button></header>
+  <header><h2 id="listTitle">Moje trasy</h2><button id="closeList">Gotowe</button></header>
+  <div id="sums"></div>
   <ul id="walks"></ul>
   <footer>
     <p>Trasy są zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię.</p>
@@ -51,7 +53,7 @@
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js"></script>
-<script src="app.js"></script>
+<script src="track.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
