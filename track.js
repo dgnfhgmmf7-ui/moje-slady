@@ -6,7 +6,8 @@ const Track = {
   MODES: {
     walk:  { name: 'Pieszo',   color: '#e0245e', accuracy: 40, step: 5,  speed: 12, bridge: false, reveal: true },
     bus:   { name: 'Autobus',  color: '#1f7ae0', accuracy: 60, step: 10, speed: 36, bridge: false, reveal: true },
-    tram:  { name: 'Tramwaj',  color: '#f5a300', accuracy: 60, step: 10, speed: 28, bridge: false, reveal: true },
+    // Klucz „tram” zostaje, bo mają go trasy zapisane, zanim tramwaj zmienił nazwę na pociąg.
+    tram:  { name: 'Pociąg',   color: '#f5a300', accuracy: 100, step: 10, speed: 70, bridge: false, reveal: true },
     metro: { name: 'Metro',    color: '#8b3ff0', accuracy: 100, step: 20, speed: 36, bridge: true, reveal: false }
   },
   modeOf(w) { return Object.hasOwn(this.MODES, w.mode) ? w.mode : 'walk'; }, // starsze trasy nie mają pola mode

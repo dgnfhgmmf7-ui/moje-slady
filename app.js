@@ -89,6 +89,7 @@ function refresh() {
   $('rec').classList.toggle('on', on);
   $('rec').lastElementChild.textContent = on ? 'Zatrzymaj' : 'Nagrywaj';
   $('pocket').hidden = !on;
+  $('all').hidden = on || !walks.length;
   for (const b of $('modes').children) b.setAttribute('aria-checked', b.dataset.mode === mode);
   const m = on ? Track.length(current.walk) : walks.reduce((a, w) => a + Track.length(w), 0);
   $('km').textContent = $('darkKm').textContent = metres(m);
@@ -149,7 +150,8 @@ function stop() {
   if (w.segs.length) save(w);
   trails.draw(); refresh();
 }
-$('rec').onclick = () => current ? stop() : start();
+/* Po zatrzymaniu pokazujemy wszystkie dotychczasowe trasy, nie tylko ostatnią. */
+$('rec').onclick = () => { if (!current) return start(); stop(); showAll(); };
 
 /* Zmiana środka transportu w trakcie nagrywania kończy jedną trasę i od razu zaczyna następną. */
 function setMode(id) {
@@ -198,6 +200,9 @@ function fit(list) {
   const b = L.latLngBounds(list.flatMap(w => w.segs.flat().map(p => [p[0], p[1]])));
   if (b.isValid()) map.fitBounds(b, { paddingTopLeft: [30, 70], paddingBottomRight: [30, $('panel').offsetHeight + 30], maxZoom: 17 });
 }
+
+function showAll() { follow = false; fit(walks); }
+$('all').onclick = showAll;
 
 /* ---------- lista i kopia ---------- */
 function drawList() {

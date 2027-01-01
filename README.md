@@ -1,6 +1,6 @@
 # Moje ślady
 
-Aplikacja na telefon: nagrywa spacery oraz przejazdy autobusem, tramwajem i metrem, każde w innym kolorze, i odsłania na mapie miejsca, w których już byłaś.
+Aplikacja na telefon: nagrywa spacery oraz przejazdy autobusem, pociągiem i metrem, każde w innym kolorze, i odsłania na mapie miejsca, w których już byłaś.
 
 - Trasy są zapisywane tylko w telefonie, nigdy w tym repozytorium.
 - `app.js` to mapa i nagrywanie, `track.js` zawiera zasady filtrowania punktów GPS.
