@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -21,6 +21,7 @@
 <div id="tools">
   <button id="locate" aria-label="Pokaż, gdzie jestem"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <button id="fogBtn" aria-label="Zasłaniaj nieodwiedzone miejsca" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button id="photoBtn" aria-label="Pokazuj zdjęcia na mapie" aria-pressed="true" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 3 2 4-4 5 5"/></svg></button>
 </div>
 
 <p id="msg" role="status" hidden></p>
@@ -35,6 +36,7 @@
   <div id="row">
     <button id="openList">Moje trasy</button>
     <button id="all">Pokaż wszystkie</button>
+    <button id="addPhotos">Dodaj zdjęcia</button>
     <button id="pocket" hidden>Do kieszeni</button>
   </div>
 </section>
@@ -44,17 +46,38 @@
   <div id="sums"></div>
   <ul id="walks"></ul>
   <footer>
-    <p>Trasy są zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię.</p>
+    <p>Wszystko jest zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię. Ze zdjęć trafiają do niej miejsca i miniaturki.</p>
     <button id="export">Zapisz kopię</button>
     <button id="import">Wczytaj kopię</button>
     <input id="file" type="file" accept=".json,application/json" hidden>
   </footer>
 </dialog>
 
+<input id="photoFile" type="file" accept="image/*" multiple hidden>
+<dialog id="tip" aria-labelledby="tipTitle">
+  <h2 id="tipTitle">Dodaj zdjęcia z iPhone’a</h2>
+  <ol>
+    <li>Naciśnij przycisk poniżej i wybierz „Biblioteka zdjęć”.</li>
+    <li>W oknie ze zdjęciami naciśnij „Opcje” i włącz położenie.</li>
+    <li>Zaznacz zdjęcia i zatwierdź.</li>
+  </ol>
+  <p>Zdjęcia zostają tylko na tym telefonie. Bez włączonego położenia aplikacja spróbuje dopasować miejsce do godziny na trasie.</p>
+  <button id="pick">Wybierz zdjęcia</button>
+  <button id="closeTip">Anuluj</button>
+</dialog>
+
+<dialog id="viewer" aria-label="Zdjęcie">
+  <img id="big" alt="Wybrane zdjęcie">
+  <p><b id="when"></b><span id="where"></span></p>
+  <div><button id="prev" aria-label="Poprzednie zdjęcie">‹</button><button id="next" aria-label="Następne zdjęcie">›</button><button id="delPhoto">Usuń z mapy</button><button id="closeViewer">Zamknij</button></div>
+</dialog>
+
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="track.js?v=5"></script>
+<script src="exif.js?v=5"></script>
+<script src="app.js?v=5"></script>
+<script src="photos.js?v=5"></script>
 </body>
 </html>
