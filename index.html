@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">
 <link rel="stylesheet" href="leaflet.css">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div id="map" aria-label="Mapa odwiedzonych miejsc"></div>
@@ -21,12 +21,20 @@
 <div id="tools">
   <button id="locate" aria-label="Pokaż, gdzie jestem"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
   <button id="fogBtn" aria-label="Zasłaniaj nieodwiedzone miejsca" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button id="addSpot" aria-label="Dodaj moje miejsce"><svg viewBox="0 0 24 24"><path d="M12 21.5s-7-6.3-7-11.5a7 7 0 0 1 14 0c0 5.2-7 11.5-7 11.5z"/><path d="M12 7v6M9 10h6"/></svg></button>
   <button id="photoBtn" aria-label="Pokazuj zdjęcia na mapie" aria-pressed="true" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 3 2 4-4 5 5"/></svg></button>
 </div>
 
 <p id="msg" role="status" hidden></p>
 
+<svg id="aim" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50S4 32 4 19a16 16 0 0 1 32 0c0 13-16 31-16 31z"/><circle cx="20" cy="19" r="5"/></svg>
+
 <section id="panel">
+  <div id="placing">
+    <p>Przesuń mapę albo dotknij wybranego punktu.</p>
+    <button id="placeOk">Dodaj tutaj</button>
+    <div><button id="placeHere">Tu, gdzie stoję</button><button id="placeNo">Anuluj</button></div>
+  </div>
   <div id="stats">
     <div><b id="km">0 m</b><span id="kmLabel">łącznie</span></div>
     <div><b id="time">0</b><span id="timeLabel">tras</span></div>
@@ -34,19 +42,20 @@
   <div id="modes" role="radiogroup" aria-label="Jak się poruszasz"></div>
   <button id="rec"><i></i><span>Nagrywaj</span></button>
   <div id="row">
-    <button id="openList">Moje trasy</button>
+    <button id="openList">Trasy i miejsca</button>
     <button id="all">Pokaż wszystkie</button>
     <button id="addPhotos">Dodaj zdjęcia</button>
     <button id="pocket" hidden>Do kieszeni</button>
   </div>
 </section>
 
-<dialog id="list" aria-labelledby="listTitle">
-  <header><h2 id="listTitle">Moje trasy</h2><button id="closeList">Gotowe</button></header>
+<dialog id="list" aria-label="Trasy i miejsca">
+  <header><div role="tablist" aria-label="Trasy i miejsca"><button id="tabWalks" role="tab" aria-selected="true">Trasy</button><button id="tabSpots" role="tab" aria-selected="false">Miejsca</button></div><button id="closeList">Gotowe</button></header>
   <div id="sums"></div>
   <ul id="walks"></ul>
+  <ul id="spotsList" hidden></ul>
   <footer>
-    <p>Trasy i zdjęcia są zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię. Ze zdjęć trafiają do niej miejsca i miniaturki.</p>
+    <p>Wszystko jest zapisane tylko na tym telefonie. Co jakiś czas zapisz kopię: obejmuje trasy, miejsca, notatki i zdjęcia.</p>
     <button id="export">Zapisz kopię</button>
     <button id="import">Wczytaj kopię</button>
     <input id="file" type="file" accept=".json,application/json" hidden>
@@ -73,15 +82,36 @@
   <div><button id="prev" aria-label="Poprzednie zdjęcie">‹</button><button id="next" aria-label="Następne zdjęcie">›</button><button id="savePhoto">Zapisz w telefonie</button><button id="delPhoto">Usuń z mapy</button><button id="closeViewer">Zamknij</button></div>
 </dialog>
 
+<dialog id="spot" aria-label="Moje miejsce">
+  <div id="spotBody">
+    <input id="spotName" placeholder="Nazwa miejsca" aria-label="Nazwa miejsca" maxlength="120" autocomplete="off">
+    <div id="spotType" role="radiogroup" aria-label="Rodzaj miejsca"></div>
+    <textarea id="spotNote" placeholder="Notatka" aria-label="Notatka" rows="5" maxlength="20000"></textarea>
+    <div id="spotPics"></div>
+    <p id="spotMsg" role="status"></p>
+    <div class="two"><button id="spotShoot">Zrób zdjęcie</button><button id="spotPick">Dodaj z galerii</button></div>
+    <div class="two"><button id="spotMove">Przesuń na mapie</button><button id="spotDel">Usuń miejsce</button></div>
+  </div>
+  <button id="spotClose">Gotowe</button>
+</dialog>
+<input id="spotCamera" type="file" accept="image/*" capture="environment" hidden>
+<input id="spotFile" type="file" accept="image/*" multiple hidden>
+<dialog id="zoom" aria-label="Zdjęcie z miejsca">
+  <img id="zoomImg" alt="Zdjęcie z miejsca">
+  <div class="two"><button id="zoomSave">Zapisz w telefonie</button><button id="zoomDel">Usuń zdjęcie</button><button id="zoomClose">Zamknij</button></div>
+</dialog>
+
 <div id="dark" hidden><p><b>Nagrywam</b><span id="darkKm"></span></p><p id="hold">Przytrzymaj palec przez 2 sekundy, aby wrócić</p></div>
 
 <script src="leaflet.js"></script>
-<script src="track.js?v=9"></script>
-<script src="exif.js?v=9"></script>
-<script src="app.js?v=9"></script>
-<script src="sign.js?v=9"></script>
-<script src="about.js?v=9"></script>
-<script src="places.js?v=9"></script>
-<script src="photos.js?v=9"></script>
+<script src="track.js?v=10"></script>
+<script src="exif.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="sign.js?v=10"></script>
+<script src="about.js?v=10"></script>
+<script src="places.js?v=10"></script>
+<script src="photos.js?v=10"></script>
+<script src="spots.js?v=10"></script>
+<script src="backup.js?v=10"></script>
 </body>
 </html>

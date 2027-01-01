@@ -98,3 +98,49 @@ h2{margin:0;font-size:20px}
 #info .go{display:flex;flex-wrap:wrap;gap:8px}
 #info .go a{flex:1 0 auto;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 14px;border-radius:14px;background:#e6eefb;font-weight:600;text-decoration:none}
 #info .foreign{padding:10px 12px;border-radius:12px;background:#eef1f7;margin-top:-4px}
+.spot{cursor:pointer}
+.spot div,#spotsList i{display:grid;place-items:center;border-radius:50%;color:#fff;background:#0f766e}
+.spot div{width:40px;height:40px;border:3px solid #fff;box-shadow:0 2px 8px #0007;position:relative}
+.spot div::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top:8px solid #fff}
+.spot [data-type=star],#spotsList [data-type=star]{background:#a3206b}
+.spot svg,#spotsList svg,#spotType svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+[data-type=star] svg path{fill:currentColor}
+#placing,#aim{display:none}
+.placing #placing{display:block}
+.placing #aim{display:block;position:fixed;z-index:900;width:40px;height:52px;margin:-50px 0 0 -20px;pointer-events:none;fill:var(--ink);stroke:#fff;stroke-width:3;filter:drop-shadow(0 3px 4px #0006)}
+.placing #aim circle{fill:#fff}
+.placing #panel>:not(#placing){display:none}
+#placing p{margin:0 0 12px;text-align:center;line-height:1.35}
+#placeOk{width:100%;min-height:56px;background:var(--ink);color:#fff;font-size:18px}
+#placing div,.two{display:flex;gap:10px;margin-top:10px}
+#placing div button,.two button{flex:1;padding:4px 8px;min-height:48px;line-height:1.15}
+#list [role=tablist]{display:flex;gap:6px}
+#list [role=tab][aria-selected=true]{background:var(--ink);color:#fff}
+#spotsList{list-style:none;margin:0;padding:0 16px;overflow:auto;flex:1}
+#spotsList li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:8px 0}
+#spotsList li i{width:36px;height:36px;flex:none}
+#spotsList .show{flex:1;min-width:0;text-align:left;background:none;padding:6px 0;overflow-wrap:anywhere}
+#spotsList small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+#spotsList .empty{color:var(--soft);padding:24px 0;line-height:1.5}
+#spot{width:min(520px,100%);max-width:100%;height:88dvh;max-height:88dvh;margin:auto auto 0;border:0;padding:0;border-radius:24px 24px 0 0;color:inherit;background:var(--paper)}
+#spot[open]{display:flex;flex-direction:column}
+#spot::backdrop{background:#1d2b5380}
+#spotBody{flex:1;overflow:auto;padding:16px;overscroll-behavior:contain}
+#spotName,#spotNote{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #aab3c7;border-radius:14px;padding:10px 12px}
+#spotName{font-size:20px;font-weight:600;min-height:52px}
+#spotNote{display:block;resize:vertical;line-height:1.45}
+#spotType{display:flex;gap:10px;margin:10px 0}
+#spotType button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;min-height:48px;line-height:1.15;border:2px solid transparent}
+#spotType [data-type=been] svg{color:#0f766e}#spotType [data-type=star] svg{color:#a3206b}
+#spotType [aria-checked=true]{background:#fff;border-color:currentColor}
+#spotPics{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px}
+#spotPics:empty,#spotMsg:empty{display:none}
+#spotPics button{padding:0;aspect-ratio:1;overflow:hidden}
+#spotPics img{display:block;width:100%;height:100%;object-fit:cover}
+#spotMsg{margin:10px 0 0;color:var(--soft)}
+#spotDel{color:#b3153f}#spotDel.sure,#zoom .sure{background:#b3153f;color:#fff}
+#spotClose{flex:none;margin:0 16px calc(12px + env(safe-area-inset-bottom));min-height:52px;background:var(--ink);color:#fff}
+#zoom{width:100%;height:100dvh;max-width:none;max-height:none;border:0;margin:0;background:#0d1326;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+#zoom[open]{display:flex;flex-direction:column}
+#zoomImg{flex:1;min-height:0;width:100%;object-fit:contain}
+#zoom button:not(.sure){background:#26304d;color:#fff}

@@ -6,8 +6,8 @@ let walks = [], current = null, watch = null, lock = null, here = null, mode = '
 /* ---------- zapis w telefonie ---------- */
 let db;
 const openDb = () => new Promise((ok, no) => {
-  const r = indexedDB.open('moje-slady', 2);
-  r.onupgradeneeded = () => { for (const s of ['walks', 'photos', 'images']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); };
+  const r = indexedDB.open('moje-slady', 3);
+  r.onupgradeneeded = () => { for (const s of ['walks', 'photos', 'images', 'spots']) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' }); };
   r.onblocked = () => say('Zamknij inne karty z tą aplikacją, aby dokończyć aktualizację.', true);
   r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result); }; r.onerror = () => no(r.error);
 });
@@ -206,7 +206,7 @@ function fit(list) {
 function showAll() { follow = false; fit(walks); }
 $('all').onclick = showAll;
 
-/* ---------- lista i kopia ---------- */
+/* ---------- lista tras ---------- */
 function drawList() {
   const ul = $('walks'); ul.textContent = ''; $('sums').textContent = '';
   for (const [id, m] of Object.entries(Track.MODES)) {
@@ -234,39 +234,17 @@ function drawList() {
     ul.append(li);
   }
 }
-$('openList').onclick = () => { drawList(); $('list').showModal(); };
+$('openList').onclick = () => { drawList(); Spots.tab($('tabSpots').getAttribute('aria-selected') === 'true'); $('list').showModal(); };
 $('closeList').onclick = () => $('list').close();
-$('export').onclick = async () => {
-  const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-  const file = new File([JSON.stringify({ app: 'moje-slady', walks, photos: Photos.list })], `moje-slady-${day}.json`, { type: 'application/json' });
-  if (navigator.canShare?.({ files: [file] })) { try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-};
-$('import').onclick = () => $('file').click();
-$('file').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  $('list').close();
-  try {
-    const data = JSON.parse(await f.text()), list = data.walks, pics = data.photos || [];
-    if (!Array.isArray(pics) || !pics.every(p => Photos.valid(p)) || !Array.isArray(list) || !list.every(w => Track.valid(w))) throw 0;
-    const fresh = list.filter(w => !walks.some(x => x.id === w.id));
-    await run('readwrite', s => { let r = s.count(); for (const w of fresh) r = s.put(w); return r; });
-    const newPics = pics.filter(p => !Photos.list.some(x => x.id === p.id));
-    await run('readwrite', s => { let r = s.count(); for (const p of newPics) r = s.put(p); return r; }, 'photos');
-    Photos.list.push(...newPics); Photos.draw();
-    walks.push(...fresh); trails.draw(); refresh(); fit(walks);
-    say(fresh.length || newPics.length ? `Wczytano z kopii: ${fresh.length} ${plural(fresh.length)}, zdjęcia: ${newPics.length}.` : 'Wszystko z tej kopii już tu jest.');
-  } catch { say('To nie wygląda na kopię z tej aplikacji.'); }
-};
 
 /* ---------- start ---------- */
 addEventListener('DOMContentLoaded', async () => {
   if (Object.hasOwn(Track.MODES, pref('mode') || '')) mode = pref('mode');
   fog = pref('fog') !== '0'; $('fogBtn').setAttribute('aria-pressed', fog);
-  $('rec').disabled = $('addPhotos').disabled = true;
-  try { db = await openDb(); walks = await run('readonly', s => s.getAll()); await Photos.load(); }
+  $('rec').disabled = $('addPhotos').disabled = $('addSpot').disabled = $('openList').disabled = true;
+  try { db = await openDb(); walks = await run('readonly', s => s.getAll()); await Photos.load(); await Spots.load(); }
   catch { say('Przeglądarka nie pozwala zapisywać tras. Wyłącz tryb prywatny.', true); return; }
-  $('rec').disabled = $('addPhotos').disabled = false;
+  $('rec').disabled = $('addPhotos').disabled = $('addSpot').disabled = $('openList').disabled = false;
   trails.draw(); refresh(); fit(walks);
   if (pref('recording')) { start(); say('Wznawiam przerwane nagrywanie.'); }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
