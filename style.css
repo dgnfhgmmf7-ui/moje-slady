@@ -95,3 +95,6 @@ h2{margin:0;font-size:20px}
 #info details[open] summary::after{transform:rotate(-135deg)}
 #info details>*{margin:0 0 10px}
 #info details a{display:inline-block}
+#info .go{display:flex;flex-wrap:wrap;gap:8px}
+#info .go a{flex:1 0 auto;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 14px;border-radius:14px;background:#e6eefb;font-weight:600;text-decoration:none}
+#info .foreign{padding:10px 12px;border-radius:12px;background:#eef1f7;margin-top:-4px}

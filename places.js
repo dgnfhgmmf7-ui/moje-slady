@@ -126,22 +126,25 @@ const Places = {
     let m = /^([a-z-]{2,12}):(.+)$/.exec(tag || ''), lang = m?.[1], title = m?.[2], short = '';
     if (lang !== 'pl' && /^Q\d+$/.test(item || '')) try {
       const e = (await this.get('https://www.wikidata.org/w/api.php', { action: 'wbgetentities', ids: item, props: 'sitelinks|descriptions', languages: 'pl', sitefilter: 'plwiki|enwiki|dewiki', format: 'json', origin: '*' })).entities[item], links = e.sitelinks || {};
-      short = e.descriptions?.pl?.value || '';
+      short = e.descriptions?.pl?.value || ''; if (short) short = short[0].toUpperCase() + short.slice(1).replace(/\.?$/, '.');
       if (links.plwiki) { lang = 'pl'; title = links.plwiki.title; } else if (!title) for (const l of ['en', 'de']) if (links[l + 'wiki'] && !title) { lang = l; title = links[l + 'wiki'].title; }
     } catch (e) { if (!title) throw e; }
     if (!title) return short ? { about: short, text: '', url: '', lang: '' } : null;
     const url = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`;
-    if (lang !== 'pl') return { about: short, text: '', url, lang };
-    const q = await this.get('https://pl.wikipedia.org/w/api.php', { action: 'query', prop: 'extracts', exintro: 1, explaintext: 1, redirects: 1, titles: title, format: 'json', formatversion: 2, origin: '*' });
-    const text = (q.query.pages[0]?.extract || '').trim();
-    return { about: text ? this.brief(text) : short, text: text.length > 1500 ? text.slice(0, text.lastIndexOf(' ', 1500)) + '…' : text, url, lang };
+    const q = await this.get(`https://${lang}.wikipedia.org/w/api.php`, { action: 'query', prop: 'extracts', exintro: 1, explaintext: 1, redirects: 1, titles: title, format: 'json', formatversion: 2, origin: '*' }).catch(e => { if (!short) throw e; return null; });
+    const text = (q?.query.pages[0]?.extract || '').trim();
+    /* Obcojęzyczny wstęp pokazujemy osobno i podpisany, żeby nie mieszał się z polskim opisem. */
+    return { about: lang !== 'pl' ? short : text ? this.brief(text) : short, foreign: lang !== 'pl' && text ? this.brief(text) : '', text: text.length > 1500 ? text.slice(0, text.lastIndexOf(' ', 1500)) + '…' : text, url, lang };
   },
 
   async details(p) {
-    let x = p.full; const out = { name: p.name, kind: p.kind, lead: '', about: '', rows: [], text: '', url: '', lang: '', brand: false, partial: false };
+    let x = p.full; const out = { name: p.name, kind: p.kind, lead: '', about: '', more: '', foreign: '', look: '', site: '', rows: [], text: '', url: '', lang: '', brand: false, partial: false };
     if (!x && p.osm) try { x = (await this.nominatim('lookup', { osm_ids: p.osm }))[0]; } catch { out.partial = true; }
     const t = x?.extratags || {};
-    if (x) { out.rows = this.rows(x); out.kind = this.kind(x.category, x.type, t); }
+    if (x) { out.rows = this.rows(x); out.kind = this.kind(x.category, x.type, t); out.more = About.tell(x, out.kind); out.site = this.link(t['website:menu'] || t.website || t['contact:website'] || t.url || '') || ''; }
+    const a = x?.address || {}, where = a.city || a.town || a.village || '', eats = /restaurant|cafe|bar|pub|fast_food|ice_cream/.test(x?.type || '');
+    out.look = 'https://www.google.com/search?' + new URLSearchParams({ q: [p.name, a.road, where, eats ? 'menu ceny opinie' : 'co to jest'].filter(Boolean).join(' ') });
+    out.eats = eats;
     out.lead = x ? this.lead(p.name, out.kind, x) : p.wiki ? '' : this.lead(p.name, p.kind, { type: { Bank: 'bank', Bankomat: 'atm' }[p.kind] });
     try {
       let a = await this.article(p.wiki ? 'pl:' + p.wiki : t.wikipedia, t.wikidata);
@@ -153,7 +156,7 @@ const Places = {
 
   valid(p) {
     const s = x => typeof x === 'string';
-    return !!p && ['lead', 'about', 'note'].every(k => p[k] === undefined || s(p[k])) && s(p.name) && s(p.kind) && s(p.text) && s(p.lang) && (p.url === '' || !!this.link(p.url)) && Array.isArray(p.rows) && p.rows.every(r => Array.isArray(r) && s(r[0]) && s(r[1]) && (r[2] === undefined || /^tel:[\d+]*$/.test(r[2]) || !!this.link(r[2])));
+    return !!p && ['look', 'site'].every(k => !p[k] || s(p[k]) && !!this.link(p[k])) && ['lead', 'about', 'note', 'more', 'foreign'].every(k => p[k] === undefined || s(p[k])) && s(p.name) && s(p.kind) && s(p.text) && s(p.lang) && (p.url === '' || !!this.link(p.url)) && Array.isArray(p.rows) && p.rows.every(r => Array.isArray(r) && s(r[0]) && s(r[1]) && (r[2] === undefined || /^tel:[\d+]*$/.test(r[2]) || !!this.link(r[2])));
   },
 
   /* ---------- karta pod zdjęciem ---------- */
@@ -227,7 +230,12 @@ const Places = {
     const p = photo.place, dl = this.el('dl'), more = this.el('details'), nodes = [this.el('b', p.name, 'name')];
     const a = (text, href) => { const l = this.el('a', text); l.href = href; if (!href.startsWith('tel:')) { l.target = '_blank'; l.rel = 'noopener'; } return l; };
     nodes.push(this.el('p', p.lead || (p.about ? '' : p.kind), 'lead'));
-    if (p.about) nodes.push(this.el('p', p.brand && !p.text ? `${p.name}: ${p.about}` : p.about));
+    if (p.about) nodes.push(this.el('p', p.about));
+    if (p.more) nodes.push(this.el('p', p.more));
+    if (p.foreign) nodes.push(this.el('p', { en: 'Opis po angielsku: ', de: 'Opis po niemiecku: ' }[p.lang] || 'Opis w innym języku: '), this.el('p', p.foreign, 'foreign'));
+    if (p.look) {
+      const go = this.el('p', '', 'go'); go.append(a(p.eats ? 'Ceny i opinie w Google' : 'Szukaj w Google', p.look)); if (p.site) go.append(a('Strona miejsca', p.site)); nodes.push(go);
+    } else nodes.push(this.button('Pobierz pełniejszy opis', () => this.identify(photo)));
     if (p.note) nodes.push(this.el('small', p.note));
     nodes.push(this.button('To inne miejsce', () => list ? this.choose(photo, list, false, name) : this.find(photo)));
     for (const [k, v, href] of p.rows) { const dd = this.el('dd'); dd.append(href ? a(v, href) : v); dl.append(this.el('dt', k), dd); }
