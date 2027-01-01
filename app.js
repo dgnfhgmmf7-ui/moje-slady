@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const REVEAL = 35; // m; tyle mapy po obu stronach trasy odsłaniamy
-let walks = [], current = null, watch = null, lock = null, here = null, mode = 'walk', follow = true, fog = true, msgTimer, lastFix = 0;
+let walks = [], current = null, watch = null, lock = null, here = null, mode = 'walk', follow = true, zoomed = false, fog = true, msgTimer, lastFix = 0;
 
 /* ---------- zapis w telefonie ---------- */
 let db;
@@ -124,7 +124,8 @@ function onFix(pos) {
     if (!walks.includes(current.walk)) walks.push(current.walk);
     save(current.walk); trails.draw(); refresh();
   }
-  if (follow && document.visibilityState === 'visible') center(a, b);
+  // Przybliżamy tylko raz na początku. Potem zostaje przybliżenie wybrane palcami, żeby było widać okoliczne trasy.
+  if (follow && document.visibilityState === 'visible') { center(a, b, zoomed ? map.getZoom() : undefined); zoomed = true; }
 }
 function onFail(e) {
   if (e.code === 1) { stop(); say('Brak zgody na lokalizację. Włącz ją w Ustawieniach iPhone\'a: Prywatność i ochrona, Usługi lokalizacji, Witryny Safari.', true); }
@@ -137,7 +138,7 @@ function start() {
   if (last && Track.modeOf(last) === mode && now - last.end < Track.RESUME) { walk = last; walk.segs.push([]); before = walk.time || 0; }
   else walk = { id: 'w' + now + Math.random().toString(36).slice(2, 6), mode, start: now, end: now, time: 0, segs: [[]] };
   current = { walk, before, since: now };
-  follow = true; lastFix = now; pref('recording', '1');
+  follow = true; zoomed = false; lastFix = now; pref('recording', '1');
   say('Szukam sygnału GPS…', true);
   listen(); keepAwake(); refresh();
   navigator.storage?.persist?.().catch(() => {});
